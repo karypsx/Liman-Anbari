@@ -71,6 +71,7 @@ const areaCountView = document.getElementById("area-count-view");
 const warehousePlanView = document.getElementById("warehouse-plan-view");
 const monthlyReportView = document.getElementById("monthly-report-view");
 const distributionMonthlyReportView = document.getElementById("distribution-monthly-report-view");
+const todayBalanceReportView = document.getElementById("today-balance-report-view");
 const aboutView = document.getElementById("about-view");
 const remindersView = document.getElementById("reminders-view");
 const approvalView = document.getElementById("approval-view");
@@ -1276,6 +1277,16 @@ const distributionMonthlyReportGoodsCount = document.getElementById("distributio
 const distributionMonthlyReportDepartmentCount = document.getElementById("distribution-month-report-department-count");
 const distributionMonthlyReportList = document.getElementById("distribution-month-report-list");
 let distributionMonthlyReportLoading = false;
+const todayBalanceReportOpenButton = document.getElementById("today-balance-report-open");
+const todayBalanceReportRefreshButton = document.getElementById("today-balance-report-refresh");
+const todayBalanceReportDownloadButton = document.getElementById("today-balance-report-download");
+const todayBalanceReportDate = document.getElementById("today-balance-report-date");
+const todayBalanceReportStatus = document.getElementById("today-balance-report-status");
+const todayBalanceReportGoodsCount = document.getElementById("today-balance-report-goods-count");
+const todayBalanceReportRecordCount = document.getElementById("today-balance-report-record-count");
+const todayBalanceReportList = document.getElementById("today-balance-report-list");
+let todayBalanceReportLoading = false;
+let todayBalanceReportReady = false;
 const issueGoodsButton = document.getElementById("issue-goods");
 const issueGoodsBackButton = document.getElementById("issue-goods-back");
 const issueGoodsSearchInput = document.getElementById("issue-goods-search-input");
@@ -1489,7 +1500,7 @@ function showView(view) {
     document.body.classList.toggle("maray-water-screen", view === "maray-water");
     document.body.classList.toggle("area-count-screen", view === "area-count");
     document.body.classList.toggle("warehouse-plan-screen", view === "warehouse-plan");
-    document.body.classList.toggle("monthly-report-screen", view === "monthly-report" || view === "distribution-monthly-report");
+    document.body.classList.toggle("monthly-report-screen", view === "monthly-report" || view === "distribution-monthly-report" || view === "today-balance-report");
     document.body.classList.toggle("reminders-screen", view === "reminders");
     document.body.classList.toggle("about-screen", view === "about");
     document.body.classList.toggle("approval-screen", view === "approvals");
@@ -1506,6 +1517,7 @@ function showView(view) {
     warehousePlanView.hidden = view !== "warehouse-plan";
     monthlyReportView.hidden = view !== "monthly-report";
     distributionMonthlyReportView.hidden = view !== "distribution-monthly-report";
+    todayBalanceReportView.hidden = view !== "today-balance-report";
     remindersView.hidden = view !== "reminders";
     approvalView.hidden = view !== "approvals";
     accountView.hidden = view !== "account";
@@ -3218,6 +3230,10 @@ function renderIssueGoodsList() {
 }
 
 function openIssueGoodsDialog(item) {
+    if (currentAuthUser?.uid !== LIMAN_ADMIN_UID) {
+        showActionToast("Mal vermək yalnız administrator hesabı ilə mümkündür.");
+        return;
+    }
     selectedIssueStockItem = item;
     const available = parseIssueQuantity(item["Say"]);
     issueGoodsSelected.replaceChildren();
@@ -3271,10 +3287,151 @@ async function loadIssueGoodsInventory() {
     }
 }
 
+function formatTodayBalanceDate(date = new Date()) {
+    return `${String(date.getDate()).padStart(2, "0")}.${String(date.getMonth() + 1).padStart(2, "0")}.${date.getFullYear()}`;
+}
+
+function renderTodayBalanceReport() {
+    const records = issueStockRecords.slice().sort((a, b) => {
+        const aName = String(a["Malın Adı"] || "");
+        const bName = String(b["Malın Adı"] || "");
+        return aName.localeCompare(bName, "az");
+    });
+    const stocked = records.filter(item => parseIssueQuantity(item["Say"]) > 0);
+    const now = new Date();
+    todayBalanceReportDate.textContent = `Bu günə olan cari anbar qalığı · ${formatTodayBalanceDate(now)} · ${now.toLocaleTimeString("az-AZ", { hour: "2-digit", minute: "2-digit" })}`;
+    todayBalanceReportGoodsCount.textContent = String(stocked.length);
+    todayBalanceReportRecordCount.textContent = String(records.length);
+    todayBalanceReportList.replaceChildren();
+    if (!records.length) {
+        const empty = document.createElement("li");
+        empty.className = "monthly-report-empty";
+        empty.textContent = "Anbar qalığı məlumatı yüklənməyib.";
+        todayBalanceReportList.append(empty);
+        todayBalanceReportDownloadButton.disabled = true;
+        return;
+    }
+
+    records.forEach(item => {
+        const row = document.createElement("li");
+        row.className = "monthly-report-item";
+        const copy = document.createElement("div");
+        copy.className = "monthly-report-item-copy";
+        const name = document.createElement("strong");
+        name.textContent = item["Malın Adı"] || "Adsız mal";
+        const details = document.createElement("span");
+        details.textContent = [item["Kod"] ? `Kod: ${item["Kod"]}` : "", item["Rəf"] ? `Rəf: ${item["Rəf"]}` : ""]
+            .filter(Boolean).join(" · ") || "Anbar qalığı";
+        copy.append(name, details);
+        const quantity = document.createElement("strong");
+        quantity.className = "monthly-report-item-amount";
+        quantity.textContent = `${formatIssueQuantity(parseIssueQuantity(item["Say"]))}${item["Ölçü vahidi"] ? ` ${item["Ölçü vahidi"]}` : ""}`;
+        row.append(copy, quantity);
+        todayBalanceReportList.append(row);
+    });
+    todayBalanceReportDownloadButton.disabled = !todayBalanceReportReady;
+}
+
+async function refreshTodayBalanceReport() {
+    if (todayBalanceReportLoading) return;
+    todayBalanceReportLoading = true;
+    todayBalanceReportRefreshButton.disabled = true;
+    todayBalanceReportStatus.textContent = "Anbar qalığı yenilənir…";
+    try {
+        if (issueGoodsApiUrl) {
+            const payload = await requestIssueGoodsApi("inventory");
+            issueStockRecords = normalizeIssueStockRows(payload);
+            issueGoodsApiReady = true;
+        } else {
+            if (!googleSheetsCSVLink || !window.Papa) throw new Error("Anbar məlumatı yüklənə bilmədi.");
+            const response = await fetch(googleSheetsCSVLink, { cache: "no-store" });
+            if (!response.ok) throw new Error("Anbar cədvəlindən məlumat alınmadı.");
+            const parsedCsv = Papa.parse(await response.text(), { header: false, skipEmptyLines: false });
+            const parsed = getInventoryRows(parsedCsv.data || []);
+            if (parsed.error) throw new Error(parsed.error);
+            issueStockRecords = parsed.data;
+            issueGoodsApiReady = false;
+        }
+        anbarData = issueStockRecords.slice();
+        todayBalanceReportReady = true;
+        todayBalanceReportStatus.textContent = "Bugünkü cari qalıq yeniləndi. Miqdarlar anbar cədvəlindəki son vəziyyəti göstərir.";
+        renderTodayBalanceReport();
+        if (!issueGoodsView.hidden) renderIssueGoodsList();
+    } catch (error) {
+        todayBalanceReportReady = false;
+        todayBalanceReportStatus.textContent = error.message || "Anbar qalığını yeniləmək olmadı. İnterneti yoxlayıb yenidən cəhd edin.";
+        todayBalanceReportDownloadButton.disabled = true;
+        if (issueStockRecords.length) renderTodayBalanceReport();
+    } finally {
+        todayBalanceReportLoading = false;
+        todayBalanceReportRefreshButton.disabled = false;
+    }
+}
+
+async function downloadTodayBalanceWorkbook() {
+    if (typeof window.JSZip !== "function") throw new Error("Excel faylını yaratmaq üçün lazım olan hissə yüklənmədi.");
+    const allRecords = issueStockRecords.slice().sort((a, b) => String(a["Malın Adı"] || "").localeCompare(String(b["Malın Adı"] || ""), "az"));
+    const records = allRecords.filter(item => parseIssueQuantity(item["Say"]) > 0);
+    const today = new Date();
+    const dateLabel = formatTodayBalanceDate(today);
+    const rows = [
+        `<row r="1" ht="34" customHeight="1">${inlineExcelCell("A1", `BUGÜNKÜ ANBAR QALIĞI · ${dateLabel}`, 1)}</row>`,
+        `<row r="2" ht="26" customHeight="1">${inlineExcelCell("A2", "Anbardakı mal sayı", 2)}${numberExcelCell("B2", allRecords.length, 3)}${inlineExcelCell("D2", "Qalıq olan mallar", 2)}${numberExcelCell("E2", records.length, 3)}</row>`,
+        `<row r="3" ht="9" customHeight="1"></row>`,
+        `<row r="4" ht="29" customHeight="1">${inlineExcelCell("A4", "№", 4)}${inlineExcelCell("B4", "Rəf", 4)}${inlineExcelCell("C4", "Malın adı", 4)}${inlineExcelCell("D4", "Cari qalıq", 4)}${inlineExcelCell("E4", "Ölçü vahidi", 4)}</row>`
+    ];
+    records.forEach((item, index) => {
+        const row = index + 5;
+        rows.push(`<row r="${row}" ht="25" customHeight="1">${numberExcelCell(`A${row}`, index + 1, 5)}${inlineExcelCell(`B${row}`, item["Rəf"] || "—", 5)}${inlineExcelCell(`C${row}`, item["Malın Adı"] || "Adsız mal", 5)}${numberExcelCell(`D${row}`, parseIssueQuantity(item["Say"]), 6)}${inlineExcelCell(`E${row}`, item["Ölçü vahidi"] || "—", 5)}</row>`);
+    });
+    const lastRow = Math.max(4, records.length + 4);
+    const zip = new window.JSZip();
+    zip.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`);
+    zip.folder("_rels").file(".rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+    zip.folder("xl").file("workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Bugünkü qalıq" sheetId="1" r:id="rId1"/></sheets></workbook>`);
+    zip.folder("xl").folder("_rels").file("workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+    zip.folder("xl").file("styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.###"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Aptos"/></font><font><b/><sz val="16"/><color rgb="FF1F5A4B"/><name val="Aptos Display"/></font><font><b/><sz val="10"/><color rgb="FF40566E"/><name val="Aptos"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Aptos"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F5A4B"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAF3EF"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFDCE4EB"/></left><right style="thin"><color rgb="FFDCE4EB"/></right><top style="thin"><color rgb="FFDCE4EB"/></top><bottom style="thin"><color rgb="FFDCE4EB"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" applyFont="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="3" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" applyNumberFormat="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+    zip.folder("xl").folder("worksheets").file("sheet1.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:E${lastRow}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="7" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/><col min="3" max="3" width="42" customWidth="1"/><col min="4" max="4" width="18" customWidth="1"/><col min="5" max="5" width="16" customWidth="1"/></cols><sheetData>${rows.join("")}</sheetData><autoFilter ref="A4:E${lastRow}"/><mergeCells count="1"><mergeCell ref="A1:E1"/></mergeCells><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`);
+    const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 }, mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `bugunku-anbar-qaligi-${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}.xlsx`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+todayBalanceReportOpenButton.addEventListener("click", () => {
+    closeMenu();
+    showView("today-balance-report");
+    todayBalanceReportStatus.textContent = "Anbar siyahısı yüklənir…";
+    renderTodayBalanceReport();
+    void refreshTodayBalanceReport();
+});
+todayBalanceReportRefreshButton.addEventListener("click", () => { void refreshTodayBalanceReport(); });
+document.getElementById("today-balance-report-back").addEventListener("click", () => showView("issue-goods"));
+todayBalanceReportDownloadButton.addEventListener("click", async () => {
+    todayBalanceReportDownloadButton.disabled = true;
+    todayBalanceReportStatus.textContent = "Bugünkü qalıq hesabatı hazırlanır…";
+    try {
+        await downloadTodayBalanceWorkbook();
+        todayBalanceReportStatus.textContent = `Bugünkü qalıq hesabatı Excel kimi endirildi · ${formatTodayBalanceDate()}.`;
+        showActionToast("Bugünkü qalıq hesabatı Excel kimi endirildi.");
+    } catch (error) {
+        todayBalanceReportStatus.textContent = error.message || "Excel hesabatını yaratmaq olmadı.";
+        showActionToast(error.message || "Excel hesabatını yaratmaq olmadı.");
+    } finally {
+        todayBalanceReportDownloadButton.disabled = !todayBalanceReportReady;
+    }
+});
+
+
 function openIssueGoods() {
-    if (currentAuthUser?.uid !== LIMAN_ADMIN_UID) {
-        if (!currentAuthUser) openAccountPage("login");
-        showActionToast(currentAuthUser ? "Mal vermək yalnız administrator hesabı ilə mümkündür." : "Mal vermək üçün administrator hesabına daxil olun.");
+    if (!currentAuthUser) {
+        openAccountPage("login");
+        showActionToast("Stok siyahısına baxmaq üçün hesabınıza daxil olun.");
         return;
     }
     issueReturnView = distributionView.hidden ? "home" : "distribution";
@@ -3286,6 +3443,11 @@ function openIssueGoods() {
 
 async function submitIssueGoods(event) {
     event.preventDefault();
+    if (currentAuthUser?.uid !== LIMAN_ADMIN_UID) {
+        issueGoodsDialog.close();
+        showActionToast("Mal vermək yalnız administrator hesabı ilə mümkündür.");
+        return;
+    }
     if (issueGoodsSaving || !selectedIssueStockItem || !issueGoodsForm.reportValidity()) return;
     const quantity = Number(issueGoodsQuantityInput.value);
     const available = parseIssueQuantity(selectedIssueStockItem["Say"]);

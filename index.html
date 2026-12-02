@@ -397,7 +397,7 @@
                 <label class="issue-goods-search" for="issue-goods-search-input"><span aria-hidden="true">⌕</span><input id="issue-goods-search-input" type="search" placeholder="Malın adı, kodu və ya rəfi ilə axtar…" autocomplete="off"></label>
                 <button id="issue-goods-refresh" class="secondary-button" type="button" aria-label="Anbar siyahısını yenilə">↻ Yenilə</button>
             </div>
-            <div class="issue-goods-report-actions"><button id="issue-goods-month-report-open" class="secondary-button" type="button"><span aria-hidden="true">▤</span> Mal Girişi · Aylıq hesabat <span aria-hidden="true">↗</span></button></div>
+            <div class="issue-goods-report-actions"><button id="issue-goods-month-report-open" class="secondary-button" type="button"><span aria-hidden="true">▤</span> Mal Girişi · Aylıq hesabat <span aria-hidden="true">↗</span></button><button id="today-balance-report-open" class="secondary-button" type="button"><span aria-hidden="true">◷</span> Bugünkü qalıq <span aria-hidden="true">↗</span></button></div>
             <p id="issue-goods-status" class="issue-goods-status" role="status" aria-live="polite">Anbar siyahısı yüklənir…</p>
             <ul id="issue-goods-list" class="issue-goods-list" aria-label="Anbardakı mallar"></ul>
         </section>
@@ -773,6 +773,26 @@
             <div class="monthly-report-list-heading"><span>SEÇİLMİŞ AYIN VERİLİŞLƏRİ</span></div>
             <ul id="distribution-month-report-list" class="monthly-report-list" aria-live="polite"></ul>
             <button id="distribution-month-report-journal" class="secondary-button monthly-report-home" type="button"><span aria-hidden="true">←</span> Paylama jurnalına qayıt</button>
+        </section>
+
+        <section id="today-balance-report-view" class="view today-balance-report-view" hidden>
+            <div class="monthly-report-heading">
+                <div class="monthly-report-kicker"><span class="dashboard-live-dot"></span> ANBAR QALIĞI</div>
+                <h2>Bugünkü qalıq</h2>
+                <p id="today-balance-report-date">Bu günə olan cari anbar qalığı.</p>
+            </div>
+            <div class="monthly-report-toolbar">
+                <button id="today-balance-report-refresh" class="secondary-button monthly-report-refresh" type="button"><span aria-hidden="true">↻</span> Yenilə</button>
+                <button id="today-balance-report-download" class="primary-button monthly-report-download" type="button" disabled><span aria-hidden="true">↓</span> Excel yüklə</button>
+            </div>
+            <p id="today-balance-report-status" class="monthly-report-status" role="status" aria-live="polite">Anbar siyahısı yüklənir…</p>
+            <div class="monthly-report-summary">
+                <div><span>QALIQ OLAN MALLAR</span><strong id="today-balance-report-goods-count">0</strong></div>
+                <div><span>ANBARDAKI MALLAR</span><strong id="today-balance-report-record-count">0</strong></div>
+            </div>
+            <div class="monthly-report-list-heading"><span>BU GÜNƏ OLAN MÖVCUD QALIQLAR</span></div>
+            <ul id="today-balance-report-list" class="monthly-report-list" aria-live="polite"></ul>
+            <button id="today-balance-report-back" class="secondary-button monthly-report-home" type="button"><span aria-hidden="true">←</span> Anbar siyahısına qayıt</button>
         </section>
 
         <section id="scan-view" class="view scan-view" hidden>

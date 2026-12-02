@@ -3405,6 +3405,8 @@ body:not(.english-practice-screen) .area-count-saved-actions button[data-area-co
 /* Aylıq mal girişi hesabatı. */
 .monthly-report-screen .app-header { display: none; }
 .monthly-report-screen #monthly-report-view { display: grid; align-content: start; gap: 16px; width: 100%; max-width: 940px; margin: 62px auto 24px; }
+.monthly-report-screen #today-balance-report-view { display: grid; align-content: start; gap: 16px; width: 100%; max-width: 940px; margin: 62px auto 24px; }
+.monthly-report-screen #today-balance-report-view[hidden] { display: none !important; }
 .monthly-report-heading { display: grid; gap: 7px; }
 .monthly-report-kicker { display: inline-flex; align-items: center; gap: 8px; color: #70829a; font-size: 10px; font-weight: 800; letter-spacing: 1.35px; }
 .monthly-report-heading h2 { margin: 0; color: #1b2b4c; font-size: 34px; font-weight: 760; letter-spacing: -.8px; }
@@ -3417,6 +3419,7 @@ body:not(.english-practice-screen) .area-count-saved-actions button[data-area-co
 .monthly-report-toolbar .monthly-report-download { width: auto; min-width: 112px; min-height: 44px; margin: 0; }
 .monthly-report-status { margin: 0 2px; color: #718099; font-size: 11px; }
 .monthly-report-summary { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 11px; }
+.today-balance-report-view .monthly-report-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
 .monthly-report-summary > div { display: grid; gap: 8px; min-width: 0; padding: 15px 16px; border-radius: 15px; background: rgba(255,255,255,.72); box-shadow: 0 7px 20px rgba(31,51,88,.035); }
 .monthly-report-summary > div > span { color: #75839a; font-size: 9px; font-weight: 800; letter-spacing: 1.05px; }
 .monthly-report-summary strong { overflow-wrap: anywhere; color: #253956; font-size: 22px; font-weight: 760; font-variant-numeric: tabular-nums; }
@@ -4043,7 +4046,7 @@ body:not(.english-practice-screen) .menu-toggle {
 }
 .journal-actions .distribution-month-report-open:hover,
 .journal-actions .distribution-month-report-open:focus-visible { border-color: rgba(130,159,222,.42); background: rgba(77,111,183,.17); }
-.issue-goods-report-actions { display: flex; justify-content: flex-end; }
+.issue-goods-report-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .issue-goods-report-actions button {
     display: inline-flex;
     align-items: center;
@@ -4073,6 +4076,7 @@ body:not(.english-practice-screen) .issue-goods-report-actions button { border-c
 body:not(.english-practice-screen) .issue-goods-report-actions button:hover,
 body:not(.english-practice-screen) .issue-goods-report-actions button:focus-visible { color: #244795; background: #edf2ff; }
 @media (max-width: 600px) {
+    .monthly-report-screen #today-balance-report-view { gap: 13px; margin-top: 62px; }
     .monthly-report-screen #distribution-monthly-report-view { gap: 13px; margin-top: 62px; }
     .distribution-screen .journal-actions .distribution-month-report-open { grid-column: 1 / -1; }
     .issue-goods-report-actions { justify-content: stretch; }

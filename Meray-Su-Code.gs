@@ -23,14 +23,14 @@ function doGet(e) {
   const callback = parameters.callback || "";
   try {
     const uid = requireApprovedUser_(parameters.idToken || "");
-    if (parameters.mode === "inventory" || parameters.mode === "status") {
-      requireIssueAdministrator_(uid);
-      if (parameters.mode === "status") {
-        const requestId = validateIssueRequestId_(parameters.requestId);
-        const cached = CacheService.getScriptCache().get("liman-issue:" + requestId);
-        return output_(cached ? JSON.parse(cached) : { ok: true, processed: false }, callback);
-      }
+    if (parameters.mode === "inventory") {
       return output_({ ok: true, records: readIssueStock_(SpreadsheetApp.openById(SPREADSHEET_ID)) }, callback);
+    }
+    if (parameters.mode === "status") {
+      requireIssueAdministrator_(uid);
+      const requestId = validateIssueRequestId_(parameters.requestId);
+      const cached = CacheService.getScriptCache().get("liman-issue:" + requestId);
+      return output_(cached ? JSON.parse(cached) : { ok: true, processed: false }, callback);
     }
     return output_({ ok: true, records: readMarayWaterRecords_() }, callback);
   } catch (error) {
