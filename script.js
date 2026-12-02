@@ -3338,7 +3338,7 @@ async function refreshTodayBalanceReport() {
     todayBalanceReportRefreshButton.disabled = true;
     todayBalanceReportStatus.textContent = "Anbar qalığı yenilənir…";
     try {
-        if (issueGoodsApiUrl) {
+        if (issueGoodsApiUrl && currentAuthUser?.uid === LIMAN_ADMIN_UID) {
             const payload = await requestIssueGoodsApi("inventory");
             issueStockRecords = normalizeIssueStockRows(payload);
             issueGoodsApiReady = true;
