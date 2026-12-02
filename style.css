@@ -5288,3 +5288,28 @@ body.about-screen .about-purpose p { color:#536782; }
 .message-send-icon { font-size:13px; line-height:1; }
 @media (max-width:390px) { .message-compose-tool { width:27px; height:27px; } .message-compose-tools { gap:4px; } .message-emoji-picker { grid-template-columns:repeat(7,minmax(29px,1fr)); } }
 @media (max-width:370px) { .message-notification-enable { width:60px; height:26px; padding:2px 3px; font-size:7px; } }
+
+#home-area-measurement .home-scan-kicker,
+#home-area-measurement .home-scan-launch-copy strong,
+#home-area-measurement .home-scan-launch-copy small,
+#home-area-measurement .home-scan-launch-arrow,
+#start-scan .home-scan-kicker,
+#start-scan .home-scan-launch-copy strong,
+#start-scan .home-scan-launch-copy small,
+#start-scan .home-scan-launch-arrow,
+#home-issue-goods .home-scan-kicker,
+#home-issue-goods .home-scan-launch-copy strong,
+#home-issue-goods .home-scan-launch-copy small,
+#home-issue-goods .home-scan-launch-arrow,
+#home-meters .home-scan-kicker,
+#home-meters .home-scan-launch-copy strong,
+#home-meters .home-scan-launch-copy small,
+#home-meters .home-scan-launch-arrow,
+#home-warehouse-plan .home-scan-kicker,
+#home-warehouse-plan .home-scan-launch-copy strong,
+#home-warehouse-plan .home-scan-launch-copy small,
+#home-warehouse-plan .home-scan-launch-arrow { color: #fff; }
+#home-meters .home-scan-launch-icon,
+#home-warehouse-plan .home-scan-launch-icon { color: #fff; }
+#home-meters .home-scan-launch-icon svg,
+#home-warehouse-plan .home-scan-launch-icon svg { fill: none; stroke: currentColor; }

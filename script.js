@@ -4562,7 +4562,7 @@ document.getElementById("home-issue-goods").addEventListener("click", function (
     openIssueGoods();
 });
 document.getElementById("home-meters").addEventListener("click", () => {
-    showActionToast("Bu bölmə hələ hazır deyil.");
+    showActionToast("Bu bölmə hələ hazır deyil. Hazır olanda sizə bildiriş gələcək.");
 });
 issueGoodsBackButton.addEventListener("click", () => showView(issueReturnView));
 issueGoodsSearchInput.addEventListener("input", renderIssueGoodsList);
