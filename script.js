@@ -4561,6 +4561,9 @@ issueGoodsButton.addEventListener("click", function () {
 document.getElementById("home-issue-goods").addEventListener("click", function () {
     openIssueGoods();
 });
+document.getElementById("home-meters").addEventListener("click", () => {
+    showActionToast("Bu bölmə hələ hazır deyil.");
+});
 issueGoodsBackButton.addEventListener("click", () => showView(issueReturnView));
 issueGoodsSearchInput.addEventListener("input", renderIssueGoodsList);
 issueGoodsRefreshButton.addEventListener("click", () => void loadIssueGoodsInventory());
