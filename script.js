@@ -14,6 +14,13 @@ let issueGoodsSaving = false;
 let issueGoodsApiReady = false;
 let distributionRecords = [];
 let distributionSignatureCache = new Map();
+let meterRecords = [];
+let meterMonthRecords = [];
+let meterTariffs = { electricity: null, gas: null, water: null };
+let meterActiveFilter = "all";
+let meterLoading = false;
+let meterEditingId = "";
+const meterSavingIds = new Set();
 let monthlyPurchaseRecords = [];
 let monthlyPurchaseReady = false;
 let distributionColumnIndexes = {};
@@ -67,6 +74,7 @@ const resultView = document.getElementById("result-view");
 const distributionView = document.getElementById("distribution-view");
 const issueGoodsView = document.getElementById("issue-goods-view");
 const areaMeasurementView = document.getElementById("area-measurement-view");
+const metersView = document.getElementById("meters-view");
 const marayWaterView = document.getElementById("maray-water-view");
 const areaCountView = document.getElementById("area-count-view");
 const warehousePlanView = document.getElementById("warehouse-plan-view");
@@ -1288,6 +1296,41 @@ const todayBalanceReportRecordCount = document.getElementById("today-balance-rep
 const todayBalanceReportList = document.getElementById("today-balance-report-list");
 let todayBalanceReportLoading = false;
 let todayBalanceReportReady = false;
+const metersHomeButton = document.getElementById("meters-home");
+const metersMonthInput = document.getElementById("meters-month");
+const metersTariffsOpenButton = document.getElementById("meters-tariffs-open");
+const metersAddOpenButton = document.getElementById("meters-add-open");
+const metersServiceSummaries = document.getElementById("meters-service-summaries");
+const metersMonthTotal = document.getElementById("meters-month-total");
+const metersMonthProgress = document.getElementById("meters-month-progress");
+const metersSearchInput = document.getElementById("meters-search");
+const metersFilters = document.getElementById("meters-filters");
+const metersStatus = document.getElementById("meters-status");
+const metersList = document.getElementById("meters-list");
+const meterEditDialog = document.getElementById("meter-edit-dialog");
+const meterEditForm = document.getElementById("meter-edit-form");
+const meterDialogTitle = document.getElementById("meter-dialog-title");
+const meterDialogCloseButton = document.getElementById("meter-dialog-close");
+const meterDialogCancelButton = document.getElementById("meter-dialog-cancel");
+const meterServiceTypeInput = document.getElementById("meter-service-type");
+const meterLocationInput = document.getElementById("meter-location");
+const meterSerialInput = document.getElementById("meter-serial");
+const meterBaselineReadingInput = document.getElementById("meter-baseline-reading");
+const meterBaselineMonthInput = document.getElementById("meter-baseline-month");
+const meterBaselineFields = document.getElementById("meter-baseline-fields");
+const meterActiveField = document.getElementById("meter-active-field");
+const meterActiveInput = document.getElementById("meter-active");
+const meterDialogStatus = document.getElementById("meter-dialog-status");
+const meterTariffsDialog = document.getElementById("meter-tariffs-dialog");
+const meterTariffsForm = document.getElementById("meter-tariffs-form");
+const meterTariffsCloseButton = document.getElementById("meter-tariffs-close");
+const meterTariffsCancelButton = document.getElementById("meter-tariffs-cancel");
+const meterTariffsStatus = document.getElementById("meter-tariffs-status");
+const meterTariffInputs = {
+    electricity: document.getElementById("meter-tariff-electricity"),
+    gas: document.getElementById("meter-tariff-gas"),
+    water: document.getElementById("meter-tariff-water")
+};
 const issueGoodsButton = document.getElementById("issue-goods");
 const issueGoodsBackButton = document.getElementById("issue-goods-back");
 const issueGoodsSearchInput = document.getElementById("issue-goods-search-input");
@@ -1503,6 +1546,7 @@ function showView(view) {
     document.body.classList.toggle("distribution-screen", view === "distribution");
     document.body.classList.toggle("issue-goods-screen", view === "issue-goods");
     document.body.classList.toggle("area-measurement-screen", view === "area-measurement");
+    document.body.classList.toggle("meters-screen", view === "meters");
     const publicAreaView = view === "area-measurement" && !currentAuthUser;
     document.body.classList.toggle("area-public-view", publicAreaView);
     if (areaPageDescription) {
@@ -1525,6 +1569,7 @@ function showView(view) {
     distributionView.hidden = view !== "distribution";
     issueGoodsView.hidden = view !== "issue-goods";
     areaMeasurementView.hidden = view !== "area-measurement";
+    metersView.hidden = view !== "meters";
     marayWaterView.hidden = view !== "maray-water";
     areaCountView.hidden = view !== "area-count";
     warehousePlanView.hidden = view !== "warehouse-plan";
@@ -4682,8 +4727,35 @@ issueGoodsButton.addEventListener("click", function () {
 document.getElementById("home-issue-goods").addEventListener("click", function () {
     openIssueGoods();
 });
-document.getElementById("home-meters").addEventListener("click", () => {
-    showActionToast("Bu bölmə hələ hazır deyil. Hazır olanda sizə bildiriş gələcək.");
+document.getElementById("home-meters").addEventListener("click", () => void openMetersPage());
+metersHomeButton.addEventListener("click", () => showView("home"));
+metersMonthInput.addEventListener("change", () => void loadMeterDashboard());
+metersSearchInput.addEventListener("input", renderMeterDashboard);
+metersFilters.addEventListener("click", event => {
+    const button = event.target.closest("[data-meter-filter]");
+    if (!button) return;
+    meterActiveFilter = button.dataset.meterFilter;
+    metersFilters.querySelectorAll("[data-meter-filter]").forEach(item => item.classList.toggle("is-active", item === button));
+    renderMeterDashboard();
+});
+metersAddOpenButton.addEventListener("click", () => openMeterDialog());
+metersTariffsOpenButton.addEventListener("click", openMeterTariffsDialog);
+meterDialogCloseButton.addEventListener("click", () => meterEditDialog.close());
+meterDialogCancelButton.addEventListener("click", () => meterEditDialog.close());
+meterEditForm.addEventListener("submit", saveMeterDefinition);
+meterTariffsCloseButton.addEventListener("click", () => meterTariffsDialog.close());
+meterTariffsCancelButton.addEventListener("click", () => meterTariffsDialog.close());
+meterTariffsForm.addEventListener("submit", saveMeterTariffs);
+metersList.addEventListener("input", event => {
+    if (event.target.matches("[data-meter-reading]")) updateMeterCardPreview(event.target.closest("[data-meter-card]"));
+});
+metersList.addEventListener("click", event => {
+    const saveButton = event.target.closest("[data-save-meter-reading]");
+    const editButton = event.target.closest("[data-edit-meter]");
+    const archiveButton = event.target.closest("[data-toggle-meter-active]");
+    if (saveButton) void saveMeterReading(saveButton.dataset.saveMeterReading);
+    else if (editButton) openMeterDialog(meterRecords.find(meter => meter.id === editButton.dataset.editMeter));
+    else if (archiveButton) void toggleMeterActive(archiveButton.dataset.toggleMeterActive);
 });
 issueGoodsBackButton.addEventListener("click", () => showView(issueReturnView));
 issueGoodsSearchInput.addEventListener("input", renderIssueGoodsList);
@@ -4959,6 +5031,575 @@ async function loadRegistrationRequests() {
         approvalStatus.textContent = "Sorğuları yükləmək olmadı. Firebase qaydalarını və interneti yoxlayın.";
     } finally {
         approvalRefreshButton.disabled = false;
+    }
+}
+
+const meterServiceTypes = Object.freeze({
+    electricity: { label: "İşıq", icon: "⚡", unit: "kVt·s", tariffUnit: "AZN / kVt·s" },
+    gas: { label: "Qaz", icon: "♨", unit: "m³", tariffUnit: "AZN / m³" },
+    water: { label: "Su", icon: "💧", unit: "m³", tariffUnit: "AZN / m³" }
+});
+
+function meterCurrentMonthKey(date = new Date()) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function meterPreviousMonthKey(monthKey) {
+    const [year, month] = String(monthKey || meterCurrentMonthKey()).split("-").map(Number);
+    const date = new Date(year || new Date().getFullYear(), (month || 1) - 2, 1);
+    return meterCurrentMonthKey(date);
+}
+
+function meterMonthLabel(monthKey) {
+    const [year, month] = String(monthKey || "").split("-").map(Number);
+    if (!year || !month) return "—";
+    return new Date(year, month - 1, 1).toLocaleDateString("az-AZ", { month: "long", year: "numeric" });
+}
+
+function meterNumber(value, digits = 3) {
+    return Number(value || 0).toLocaleString("az-AZ", { maximumFractionDigits: digits });
+}
+
+function meterMoney(value) {
+    return `${Number(value || 0).toLocaleString("az-AZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₼`;
+}
+
+function meterRoundMoney(value) {
+    return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+}
+
+function meterRoundUsage(value) {
+    return Math.round((Number(value) + Number.EPSILON) * 1000) / 1000;
+}
+
+function meterNode(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = String(text);
+    return node;
+}
+
+function meterReadingsCollection(meterId) {
+    return firebaseDb.collection("meters").doc(meterId).collection("readings");
+}
+
+function isMeterAdministrator() {
+    return Boolean(currentAuthUser && currentAuthUser.uid === LIMAN_ADMIN_UID && firebaseDb);
+}
+
+async function openMetersPage() {
+    if (!currentAuthUser) {
+        openAccountPage("login");
+        showActionToast("Sayğaclar üçün administrator hesabına daxil olun.");
+        return;
+    }
+    if (currentAuthUser.uid !== LIMAN_ADMIN_UID) {
+        showActionToast("Sayğaclar bölməsi yalnız administrator üçündür.");
+        return;
+    }
+    if (!firebaseDb) {
+        showActionToast("Sayğacları saxlamaq üçün internet bağlantısını yoxlayın.");
+        return;
+    }
+    if (!metersMonthInput.value) metersMonthInput.value = meterCurrentMonthKey();
+    showView("meters");
+    await loadMeterDashboard();
+}
+
+async function loadMeterDashboard() {
+    if (meterLoading) return;
+    if (!isMeterAdministrator()) {
+        metersStatus.textContent = "Sayğaclar üçün administrator hesabına daxil olun.";
+        return;
+    }
+    const month = metersMonthInput.value || meterCurrentMonthKey();
+    metersMonthInput.value = month;
+    meterLoading = true;
+    metersStatus.textContent = `${meterMonthLabel(month)} oxunuşları yüklənir…`;
+    metersList.setAttribute("aria-busy", "true");
+    try {
+        const [metersSnapshot, settingsSnapshot] = await Promise.all([
+            firebaseDb.collection("meters").get(),
+            firebaseDb.collection("meterSettings").doc("main").get()
+        ]);
+        meterRecords = metersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+            .filter(meter => meterServiceTypes[meter.type])
+            .sort((a, b) => String(a.label || "").localeCompare(String(b.label || ""), "az"));
+        const configuredTariffs = settingsSnapshot.exists ? settingsSnapshot.data().tariffs || {} : {};
+        meterTariffs = Object.fromEntries(Object.keys(meterServiceTypes).map(type => {
+            const value = configuredTariffs[type];
+            return [type, value == null || value === "" || !Number.isFinite(Number(value)) ? null : Number(value)];
+        }));
+
+        meterMonthRecords = await Promise.all(meterRecords.map(async meter => {
+            const baselineMonth = String(meter.initialMonth || "");
+            const initialReading = Number(meter.initialReading);
+            const readings = meterReadingsCollection(meter.id);
+            const currentPromise = readings.doc(month).get();
+            const previousPromise = month > baselineMonth
+                ? readings.where("month", "<", month).orderBy("month", "desc").limit(1).get()
+                : Promise.resolve(null);
+            const [currentSnapshot, previousSnapshot] = await Promise.all([currentPromise, previousPromise]);
+            const previousDoc = previousSnapshot && previousSnapshot.docs[0];
+            const previousData = previousDoc ? previousDoc.data() : null;
+            const previousReading = previousData ? Number(previousData.reading) : initialReading;
+            const previousMonth = previousData ? String(previousData.month || previousDoc.id) : baselineMonth;
+            const saved = currentSnapshot.exists ? currentSnapshot.data() : null;
+            const reading = saved && Number.isFinite(Number(saved.reading)) ? Number(saved.reading) : null;
+            const savedRate = saved && saved.rate != null && Number.isFinite(Number(saved.rate)) ? Number(saved.rate) : null;
+            const rate = savedRate != null ? savedRate : meterTariffs[meter.type];
+            const usage = reading != null ? meterRoundUsage(reading - previousReading) : null;
+            const amount = usage != null && rate != null && usage >= 0 ? meterRoundMoney(usage * rate) : null;
+            return {
+                meter,
+                month,
+                saved: Boolean(saved),
+                savedRate,
+                reading,
+                previousReading,
+                previousMonth,
+                rate,
+                usage,
+                amount,
+                invalidPeriod: !baselineMonth || month <= baselineMonth,
+                invalidPrevious: !Number.isFinite(previousReading) || previousReading < 0
+            };
+        }));
+        metersStatus.textContent = meterRecords.length
+            ? `${meterMonthLabel(month)} · ${meterRecords.filter(meter => meter.active !== false).length} aktiv sayğac`
+            : "Hələ sayğac əlavə edilməyib. İlk sayğacı əlavə edib başlayın.";
+        renderMeterDashboard();
+    } catch (error) {
+        console.error("Sayğaclar yüklənmədi:", error);
+        metersStatus.textContent = "Sayğac məlumatları yüklənmədi. Firestore bağlantısını və qaydalarını yoxlayın.";
+        metersMonthTotal.textContent = "—";
+        metersMonthProgress.textContent = error.message || "Məlumatı yükləmək olmadı.";
+        metersServiceSummaries.replaceChildren();
+        metersList.replaceChildren();
+    } finally {
+        meterLoading = false;
+        metersList.setAttribute("aria-busy", "false");
+    }
+}
+
+function renderMeterDashboard() {
+    const activeMeters = meterRecords.filter(meter => meter.active !== false);
+    const savedReadings = meterMonthRecords.filter(record => record.saved && record.meter.active !== false && !record.invalidPeriod);
+    const pricedReadings = savedReadings.filter(record => record.rate != null && record.amount != null);
+    const allSavedArePriced = savedReadings.length === pricedReadings.length;
+    const totalAmount = pricedReadings.reduce((sum, record) => sum + record.amount, 0);
+    metersMonthTotal.textContent = savedReadings.length
+        ? allSavedArePriced ? meterMoney(totalAmount) : "Tarif gözləyir"
+        : meterMoney(0);
+    metersMonthProgress.textContent = activeMeters.length
+        ? `${savedReadings.length} / ${activeMeters.length} oxunuş yazılıb · ${meterMonthLabel(metersMonthInput.value)}`
+        : "Sayğac əlavə edəndə aylıq hesab burada görünəcək.";
+
+    metersServiceSummaries.replaceChildren();
+    Object.entries(meterServiceTypes).forEach(([type, meta]) => {
+        const meters = activeMeters.filter(meter => meter.type === type);
+        const readings = savedReadings.filter(record => record.meter.type === type);
+        const priced = readings.filter(record => record.amount != null);
+        const amountKnown = priced.length === readings.length;
+        const amount = priced.reduce((sum, record) => sum + record.amount, 0);
+        const usage = readings.reduce((sum, record) => sum + Math.max(0, record.usage || 0), 0);
+        const card = meterNode("article", `meters-summary-card meters-summary-${type}`);
+        const top = meterNode("div", "meters-summary-top");
+        top.append(meterNode("span", "meters-service-icon", meta.icon), meterNode("span", "meters-summary-label", meta.label));
+        const price = meterNode("strong", "meters-summary-amount", readings.length
+            ? amountKnown ? meterMoney(amount) : "Tarif gözləyir"
+            : meters.length ? "—" : "Sayğac yoxdur");
+        const foot = meterNode("span", "meters-summary-foot", readings.length
+            ? `${meterNumber(usage)} ${meta.unit} sərfiyyat · ${readings.length}/${meters.length} oxunuş`
+            : `${meters.length} sayğac · ${meterTariffs[type] == null ? "tarif daxil edilməyib" : `${meterNumber(meterTariffs[type], 4)} ${meta.tariffUnit}`}`);
+        card.append(top, price, foot);
+        metersServiceSummaries.appendChild(card);
+    });
+
+    const query = normalizeSearchText(metersSearchInput.value);
+    const filteredMeters = meterRecords.filter(meter => {
+        const archived = meter.active === false;
+        if (meterActiveFilter === "archived" ? !archived : archived) return false;
+        if (meterActiveFilter !== "all" && meterActiveFilter !== "archived" && meter.type !== meterActiveFilter) return false;
+        return !query || [meter.label, meter.serialNumber, meter.type]
+            .some(value => normalizeSearchText(value).includes(query));
+    });
+    metersList.replaceChildren();
+    if (!filteredMeters.length) {
+        const empty = meterNode("div", "meters-empty-state");
+        empty.append(meterNode("span", "meters-empty-icon", meterActiveFilter === "archived" ? "◷" : "＋"),
+            meterNode("strong", "", meterActiveFilter === "archived" ? "Arxivdə sayğac yoxdur" : query ? "Uyğun sayğac tapılmadı" : "Sayğac siyahısı boşdur"),
+            meterNode("p", "", meterActiveFilter === "archived" ? "Arxivə köçürülən sayğaclar burada görünəcək." : query ? "Axtarış sözünü dəyişib yenidən yoxlayın." : "İşıq, qaz və su sayğaclarını bir dəfə əlavə edin; aylıq oxunuşları buradan qeyd edin."));
+        if (meterActiveFilter !== "archived" && !query) {
+            const addButton = meterNode("button", "meters-primary-button", "＋ Sayğac əlavə et");
+            addButton.type = "button";
+            addButton.addEventListener("click", () => openMeterDialog());
+            empty.appendChild(addButton);
+        }
+        metersList.appendChild(empty);
+        return;
+    }
+
+    Object.entries(meterServiceTypes).forEach(([type, meta]) => {
+        const meters = filteredMeters.filter(meter => meter.type === type);
+        if (!meters.length) return;
+        const group = meterNode("section", `meters-service-group meters-group-${type}`);
+        const heading = meterNode("header", "meters-group-heading");
+        heading.append(meterNode("span", "meters-service-icon", meta.icon));
+        const title = meterNode("div", "meters-group-title");
+        title.append(meterNode("h3", "", meta.label), meterNode("span", "", `${meters.length} sayğac · ${meterTariffs[type] == null ? "tarif təyin edilməyib" : `${meterNumber(meterTariffs[type], 4)} ${meta.tariffUnit}`}`));
+        heading.append(title, meterNode("span", "meters-group-unit", meta.unit));
+        const grid = meterNode("div", "meters-card-grid");
+        meters.forEach(meter => {
+            const state = meterMonthRecords.find(record => record.meter.id === meter.id);
+            if (state) grid.appendChild(renderMeterCard(state));
+        });
+        group.append(heading, grid);
+        metersList.appendChild(group);
+    });
+}
+
+function renderMeterCard(state) {
+    const { meter, month } = state;
+    const meta = meterServiceTypes[meter.type];
+    const archived = meter.active === false;
+    const card = meterNode("article", `meter-card meter-card-${meter.type}${archived ? " is-archived" : ""}`);
+    card.dataset.meterCard = meter.id;
+    const header = meterNode("header", "meter-card-header");
+    const identity = meterNode("div", "meter-card-identity");
+    identity.appendChild(meterNode("span", "meters-service-icon", meta.icon));
+    const copy = meterNode("div", "meter-card-copy");
+    copy.append(meterNode("span", "meter-card-service", meta.label.toLocaleUpperCase("az-AZ")), meterNode("h3", "", meter.label || "Adsız yer"));
+    copy.appendChild(meterNode("p", "", meter.serialNumber ? `№ ${meter.serialNumber}` : "Sayğac nömrəsi qeyd edilməyib"));
+    identity.appendChild(copy);
+    const actions = meterNode("div", "meter-card-actions");
+    const editButton = meterNode("button", "meter-icon-button", "✎");
+    editButton.type = "button";
+    editButton.dataset.editMeter = meter.id;
+    editButton.setAttribute("aria-label", `${meter.label || "Sayğac"} məlumatını dəyiş`);
+    editButton.title = "Məlumatı dəyiş";
+    const activeButton = meterNode("button", archived ? "meter-icon-button is-restore" : "meter-icon-button is-archive", archived ? "↶" : "⋯");
+    activeButton.type = "button";
+    activeButton.dataset.toggleMeterActive = meter.id;
+    activeButton.setAttribute("aria-label", archived ? "Sayğacı bərpa et" : "Sayğacı arxivə köçür");
+    activeButton.title = archived ? "Bərpa et" : "Arxivə köçür";
+    actions.append(editButton, activeButton);
+    header.append(identity, actions);
+
+    const readings = meterNode("div", "meter-reading-grid");
+    const previous = meterNode("div", "meter-previous-reading");
+    previous.append(meterNode("span", "meter-field-label", `Əvvəlki oxunuş · ${meterMonthLabel(state.previousMonth)}`),
+        meterNode("strong", "", state.invalidPrevious ? "—" : `${meterNumber(state.previousReading)} ${meta.unit}`));
+    const current = meterNode("label", "meter-current-reading");
+    current.appendChild(meterNode("span", "meter-field-label", `${meterMonthLabel(month)} göstəricisi`));
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.step = "any";
+    input.inputMode = "decimal";
+    input.placeholder = "Sayğacdakı rəqəm";
+    input.setAttribute("aria-label", `${meter.label} ${meterMonthLabel(month)} göstəricisi`);
+    input.dataset.meterReading = meter.id;
+    input.value = state.reading == null ? "" : String(state.reading);
+    input.disabled = archived || state.invalidPeriod || state.invalidPrevious;
+    current.appendChild(input);
+    readings.append(previous, current);
+
+    const calculation = meterNode("div", "meter-calculation");
+    const usage = meterNode("div", "meter-calculation-cell meter-usage-cell");
+    usage.append(meterNode("span", "", "Sərfiyyat"), meterNode("strong", "meter-usage-value", state.saved && state.usage >= 0 ? `${meterNumber(state.usage)} ${meta.unit}` : "—"));
+    const rateValue = state.rate == null ? "Tarif yoxdur" : `${meterNumber(state.rate, 4)} ₼ / ${meta.unit}`;
+    const rate = meterNode("div", "meter-calculation-cell");
+    rate.append(meterNode("span", "", "Vahid qiymət"), meterNode("strong", "meter-rate-value", rateValue));
+    const amount = meterNode("div", "meter-calculation-cell meter-amount-cell");
+    amount.append(meterNode("span", "", "Aylıq xərc"), meterNode("strong", "meter-amount-value", state.saved && state.amount != null ? meterMoney(state.amount) : "—"));
+    calculation.append(usage, rate, amount);
+
+    const footer = meterNode("footer", "meter-card-footer");
+    const status = meterNode("span", "meter-card-status", archived ? "Arxivdədir" : state.invalidPeriod
+        ? `Başlanğıc ayından (${meterMonthLabel(meter.initialMonth)}) sonrakı ayı seçin`
+        : state.invalidPrevious ? "Əvvəlki oxunuş məlumatını yoxlayın" : state.saved ? "Oxunuş yadda saxlanılıb" : "Aylıq oxunuş daxil edilməyib");
+    status.dataset.meterStatus = meter.id;
+    const saveButton = meterNode("button", "meters-save-reading", state.saved ? "Oxunuşu yenilə" : "Oxunuşu yadda saxla");
+    saveButton.type = "button";
+    saveButton.dataset.saveMeterReading = meter.id;
+    saveButton.disabled = archived || state.invalidPeriod || state.invalidPrevious || meterSavingIds.has(meter.id);
+    footer.append(status, saveButton);
+    card.append(header, readings, calculation, footer);
+    updateMeterCardPreview(card);
+    return card;
+}
+
+function updateMeterCardPreview(card) {
+    if (!card) return;
+    const meterId = card.dataset.meterCard;
+    const state = meterMonthRecords.find(record => record.meter.id === meterId);
+    if (!state) return;
+    const input = card.querySelector("[data-meter-reading]");
+    const usageValue = card.querySelector(".meter-usage-value");
+    const amountValue = card.querySelector(".meter-amount-value");
+    const status = card.querySelector("[data-meter-status]");
+    const saveButton = card.querySelector("[data-save-meter-reading]");
+    if (!input || !usageValue || !amountValue || !saveButton) return;
+    const raw = input.value.trim();
+    if (!raw) {
+        usageValue.textContent = state.saved && state.usage >= 0
+            ? `${meterNumber(state.usage)} ${meterServiceTypes[state.meter.type].unit}` : "—";
+        amountValue.textContent = state.saved && state.amount != null ? meterMoney(state.amount) : "—";
+        if (status && !state.invalidPeriod) {
+            status.classList.remove("is-error");
+            status.textContent = state.saved ? "Oxunuş yadda saxlanılıb" : "Aylıq oxunuş daxil edilməyib";
+        }
+        saveButton.disabled = state.meter.active === false || state.invalidPeriod || state.invalidPrevious || meterSavingIds.has(meterId);
+        return;
+    }
+    const reading = Number(raw);
+    const invalid = !Number.isFinite(reading) || reading < state.previousReading;
+    const meta = meterServiceTypes[state.meter.type];
+    if (invalid) {
+        usageValue.textContent = "—";
+        amountValue.textContent = "—";
+        if (status) {
+            status.textContent = "Göstərici əvvəlki oxunuşdan az ola bilməz";
+            status.classList.add("is-error");
+        }
+        saveButton.disabled = true;
+        return;
+    }
+    if (status) {
+        status.classList.remove("is-error");
+        status.textContent = state.saved ? "Dəyişiklik yadda saxlamağa hazırdır" : "Hesablandı · yadda saxlamağa hazırdır";
+    }
+    const usage = meterRoundUsage(reading - state.previousReading);
+    usageValue.textContent = `${meterNumber(usage)} ${meta.unit}`;
+    amountValue.textContent = state.rate == null ? "Tarif daxil edilməyib" : meterMoney(meterRoundMoney(usage * state.rate));
+    saveButton.disabled = state.meter.active === false || state.invalidPeriod || state.invalidPrevious || meterSavingIds.has(meterId);
+}
+
+async function saveMeterReading(meterId) {
+    if (!isMeterAdministrator() || meterSavingIds.has(meterId)) return;
+    const state = meterMonthRecords.find(record => record.meter.id === meterId);
+    const card = metersList.querySelector(`[data-meter-card="${meterId}"]`);
+    const input = card?.querySelector("[data-meter-reading]");
+    if (!state || !input || state.invalidPeriod || state.invalidPrevious) return;
+    const reading = Number(input.value);
+    if (!input.value.trim() || !Number.isFinite(reading) || reading < state.previousReading) {
+        updateMeterCardPreview(card);
+        return;
+    }
+    meterSavingIds.add(meterId);
+    updateMeterCardPreview(card);
+    try {
+        const readings = meterReadingsCollection(meterId);
+        const nextSnapshot = await readings.where("month", ">", state.month).orderBy("month").limit(1).get();
+        const nextReading = nextSnapshot.docs[0] ? Number(nextSnapshot.docs[0].data().reading) : null;
+        if (Number.isFinite(nextReading) && reading > nextReading) {
+            throw new Error(`Bu göstərici növbəti ayın (${meterMonthLabel(nextSnapshot.docs[0].data().month)}) oxunuşundan çox ola bilməz.`);
+        }
+        const rate = state.savedRate != null ? state.savedRate : meterTariffs[state.meter.type];
+        const usage = meterRoundUsage(reading - state.previousReading);
+        await readings.doc(state.month).set({
+            month: state.month,
+            reading,
+            previousMonth: state.previousMonth,
+            previousReading: state.previousReading,
+            usage,
+            rate,
+            amount: rate == null ? null : meterRoundMoney(usage * rate),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedBy: currentAuthUser.uid
+        }, { merge: true });
+        await recalculateMeterReadingHistory(state.meter, state.month);
+        showActionToast(`${state.meter.label}: aylıq oxunuş yadda saxlanıldı.`);
+        await loadMeterDashboard();
+    } catch (error) {
+        console.error("Sayğac oxunuşu saxlanmadı:", error);
+        showActionToast(error.message || "Oxunuşu yadda saxlamaq olmadı.");
+    } finally {
+        meterSavingIds.delete(meterId);
+        const refreshedCard = metersList.querySelector(`[data-meter-card="${meterId}"]`);
+        if (refreshedCard) updateMeterCardPreview(refreshedCard);
+    }
+}
+
+async function recalculateMeterReadingHistory(meter, changedMonth) {
+    const readings = meterReadingsCollection(meter.id);
+    const [previousSnapshot, snapshots] = await Promise.all([
+        readings.where("month", "<", changedMonth).orderBy("month", "desc").limit(1).get(),
+        readings.where("month", ">=", changedMonth).orderBy("month", "asc").get()
+    ]);
+    const latestPrevious = previousSnapshot.docs[0];
+    let previousReading = latestPrevious ? Number(latestPrevious.data().reading) : Number(meter.initialReading);
+    let previousMonth = latestPrevious ? String(latestPrevious.data().month || latestPrevious.id) : String(meter.initialMonth || "");
+    let batch = firebaseDb.batch();
+    let writes = 0;
+    for (const snapshot of snapshots.docs) {
+        const data = snapshot.data();
+        const reading = Number(data.reading);
+        if (!Number.isFinite(reading) || reading < previousReading) {
+            throw new Error(`${meter.label} sayğacında sonrakı oxunuş əvvəlkindən azdır. Göstəriciləri yoxlayın.`);
+        }
+        const rate = data.rate == null || !Number.isFinite(Number(data.rate)) ? null : Number(data.rate);
+        const usage = meterRoundUsage(reading - previousReading);
+        batch.update(snapshot.ref, {
+            previousMonth,
+            previousReading,
+            usage,
+            amount: rate == null ? null : meterRoundMoney(usage * rate)
+        });
+        previousReading = reading;
+        previousMonth = String(data.month || snapshot.id);
+        writes += 1;
+        if (writes >= 400) {
+            await batch.commit();
+            batch = firebaseDb.batch();
+            writes = 0;
+        }
+    }
+    if (writes) await batch.commit();
+}
+
+function openMeterDialog(meter = null) {
+    if (!isMeterAdministrator()) return;
+    meterEditingId = meter?.id || "";
+    meterEditForm.reset();
+    meterDialogStatus.classList.remove("is-error");
+    meterDialogTitle.textContent = meter ? "Sayğac məlumatı" : "Yeni sayğac əlavə et";
+    meterServiceTypeInput.value = meter?.type || "electricity";
+    meterServiceTypeInput.disabled = Boolean(meter);
+    meterLocationInput.value = meter?.label || "";
+    meterSerialInput.value = meter?.serialNumber || "";
+    meterBaselineReadingInput.value = meter ? String(meter.initialReading ?? "") : "";
+    meterBaselineMonthInput.value = meter?.initialMonth || meterPreviousMonthKey(metersMonthInput.value || meterCurrentMonthKey());
+    meterBaselineReadingInput.disabled = Boolean(meter);
+    meterBaselineMonthInput.disabled = Boolean(meter);
+    meterBaselineFields.classList.toggle("is-locked", Boolean(meter));
+    meterActiveField.hidden = !meter;
+    meterActiveInput.checked = meter ? meter.active !== false : true;
+    meterDialogStatus.textContent = meter
+        ? "Yeri, adını və sayğac nömrəsini dəyişə bilərsiniz. Başlanğıc göstəricisi tarixçəni qorumaq üçün sabit saxlanır."
+        : "Hər sayğacı bir dəfə əlavə edin. Başlanğıc oxunuşu seçilən hesabat ayından əvvəl olmalıdır.";
+    meterEditDialog.showModal();
+}
+
+async function saveMeterDefinition(event) {
+    event.preventDefault();
+    if (!isMeterAdministrator() || !meterEditForm.reportValidity()) return;
+    const label = meterLocationInput.value.trim();
+    const serialNumber = meterSerialInput.value.trim();
+    const submitButton = meterEditForm.querySelector("[type='submit']");
+    if (!label || label.length > 100) return;
+    submitButton.disabled = true;
+    meterDialogStatus.classList.remove("is-error");
+    meterDialogStatus.textContent = "Sayğac saxlanılır…";
+    try {
+        const stamp = firebase.firestore.FieldValue.serverTimestamp();
+        if (meterEditingId) {
+            await firebaseDb.collection("meters").doc(meterEditingId).update({
+                label,
+                serialNumber,
+                active: meterActiveInput.checked,
+                updatedAt: stamp,
+                updatedBy: currentAuthUser.uid
+            });
+        } else {
+            const type = meterServiceTypeInput.value;
+            const initialReading = Number(meterBaselineReadingInput.value);
+            const initialMonth = meterBaselineMonthInput.value;
+            if (!meterServiceTypes[type] || !Number.isFinite(initialReading) || initialReading < 0) {
+                throw new Error("Xidmət növünü və başlanğıc göstəricisini yoxlayın.");
+            }
+            if (!/^\d{4}-\d{2}$/.test(initialMonth) || initialMonth >= (metersMonthInput.value || meterCurrentMonthKey())) {
+                throw new Error("Başlanğıc göstəricinin ayı hesabat ayından əvvəl olmalıdır.");
+            }
+            await firebaseDb.collection("meters").add({
+                type,
+                label,
+                serialNumber,
+                initialReading,
+                initialMonth,
+                active: true,
+                createdAt: stamp,
+                updatedAt: stamp,
+                createdBy: currentAuthUser.uid,
+                updatedBy: currentAuthUser.uid
+            });
+        }
+        meterEditDialog.close();
+        await loadMeterDashboard();
+        showActionToast(meterEditingId ? "Sayğac məlumatı yeniləndi." : "Sayğac siyahıya əlavə edildi.");
+    } catch (error) {
+        console.error("Sayğac saxlanmadı:", error);
+        meterDialogStatus.textContent = error.message || "Sayğacı yadda saxlamaq olmadı.";
+        meterDialogStatus.classList.add("is-error");
+    } finally {
+        submitButton.disabled = false;
+    }
+}
+
+function openMeterTariffsDialog() {
+    if (!isMeterAdministrator()) return;
+    meterTariffsStatus.classList.remove("is-error");
+    meterTariffsStatus.textContent = "Qiymətlər dəyişdirilənə qədər qüvvədə qalır. Saxlanmış əvvəlki ayların tarifi dəyişmir.";
+    Object.keys(meterServiceTypes).forEach(type => {
+        meterTariffInputs[type].value = meterTariffs[type] == null ? "" : String(meterTariffs[type]);
+    });
+    meterTariffsDialog.showModal();
+}
+
+async function saveMeterTariffs(event) {
+    event.preventDefault();
+    if (!isMeterAdministrator() || !meterTariffsForm.reportValidity()) return;
+    const tariffs = {};
+    for (const type of Object.keys(meterServiceTypes)) {
+        const value = Number(meterTariffInputs[type].value);
+        if (!Number.isFinite(value) || value < 0) {
+            meterTariffsStatus.textContent = "Hər xidmət üçün düzgün qiymət daxil edin.";
+            meterTariffsStatus.classList.add("is-error");
+            return;
+        }
+        tariffs[type] = value;
+    }
+    const submitButton = meterTariffsForm.querySelector("[type='submit']");
+    submitButton.disabled = true;
+    meterTariffsStatus.textContent = "Qiymətlər saxlanılır…";
+    meterTariffsStatus.classList.remove("is-error");
+    try {
+        await firebaseDb.collection("meterSettings").doc("main").set({
+            tariffs,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedBy: currentAuthUser.uid
+        }, { merge: true });
+        meterTariffs = tariffs;
+        meterTariffsDialog.close();
+        await loadMeterDashboard();
+        showActionToast("İşıq, qaz və su tarifləri saxlanıldı.");
+    } catch (error) {
+        console.error("Sayğac tarifləri saxlanmadı:", error);
+        meterTariffsStatus.textContent = error.message || "Tarifləri yadda saxlamaq olmadı.";
+        meterTariffsStatus.classList.add("is-error");
+    } finally {
+        submitButton.disabled = false;
+    }
+}
+
+async function toggleMeterActive(meterId) {
+    if (!isMeterAdministrator()) return;
+    const meter = meterRecords.find(item => item.id === meterId);
+    if (!meter) return;
+    const active = meter.active === false;
+    const prompt = active ? `${meter.label} sayğacı yenidən aktivləşdirilsin?` : `${meter.label} sayğacı arxivə köçürülsün? Tarixçəsi saxlanacaq.`;
+    if (!window.confirm(prompt)) return;
+    try {
+        await firebaseDb.collection("meters").doc(meterId).update({
+            active,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedBy: currentAuthUser.uid
+        });
+        await loadMeterDashboard();
+        showActionToast(active ? "Sayğac aktivləşdirildi." : "Sayğac arxivə köçürüldü.");
+    } catch (error) {
+        showActionToast(error.message || "Sayğacın statusunu dəyişmək olmadı.");
     }
 }
 

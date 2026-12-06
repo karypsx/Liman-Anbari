@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#edf0f5">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-    <link rel="stylesheet" href="style.css?v=222">
+    <link rel="stylesheet" href="style.css?v=223">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -542,6 +542,43 @@
             <button id="area-count-home" class="secondary-button area-count-home" type="button"><span aria-hidden="true">⌂</span> Ana səhifəyə qayıt</button>
         </section>
 
+        <section id="meters-view" class="view meters-view" hidden aria-labelledby="meters-title">
+            <header class="meters-page-header">
+                <button id="meters-home" class="meters-back-button" type="button" aria-label="Ana səhifəyə qayıt">← <span>Ana səhifə</span></button>
+                <div class="meters-page-title">
+                    <span class="meters-page-kicker"><i></i> LİMAN KOMMUNAL XİDMƏTLƏRİ</span>
+                    <h2 id="meters-title">Sayğaclar</h2>
+                    <p>Hər sayğacın aylıq göstəricisini qeyd edin, sərfiyyatı və xərci avtomatik hesablayın.</p>
+                </div>
+                <div class="meters-page-actions">
+                    <label class="meters-month-picker"><span>Hesabat ayı</span><input id="meters-month" type="month"></label>
+                    <button id="meters-tariffs-open" class="meters-secondary-button" type="button"><span aria-hidden="true">↗</span> Tarifləri dəyiş</button>
+                    <button id="meters-add-open" class="meters-primary-button" type="button"><span aria-hidden="true">＋</span> Sayğac əlavə et</button>
+                </div>
+            </header>
+            <section class="meters-overview" aria-label="Aylıq kommunal xərclər">
+                <div class="meters-total-card">
+                    <span class="meters-total-kicker">BU AY ÜMUMİ XƏRC</span>
+                    <strong id="meters-month-total">—</strong>
+                    <span id="meters-month-progress" class="meters-month-progress">Oxunuşlar yüklənir…</span>
+                    <div class="meters-total-decoration" aria-hidden="true">₼</div>
+                </div>
+                <div id="meters-service-summaries" class="meters-service-summaries"></div>
+            </section>
+            <div class="meters-toolbar">
+                <label class="meters-search"><span aria-hidden="true">⌕</span><input id="meters-search" type="search" placeholder="Yer və ya sayğac nömrəsi ilə axtar…" autocomplete="off"></label>
+                <div id="meters-filters" class="meters-filters" role="group" aria-label="Sayğac növünə görə süzgəc">
+                    <button type="button" data-meter-filter="all" class="is-active">Hamısı</button>
+                    <button type="button" data-meter-filter="electricity">İşıq</button>
+                    <button type="button" data-meter-filter="gas">Qaz</button>
+                    <button type="button" data-meter-filter="water">Su</button>
+                    <button type="button" data-meter-filter="archived">Arxiv</button>
+                </div>
+            </div>
+            <p id="meters-status" class="meters-status" role="status" aria-live="polite">Sayğaclar yüklənir…</p>
+            <div id="meters-list" class="meters-list" aria-live="polite"></div>
+        </section>
+
         <section id="warehouse-plan-view" class="view warehouse-plan-view" hidden>
             <header class="warehouse-plan-page-heading">
                 <div>
@@ -948,6 +985,42 @@
     </aside>
     <button id="message-button" class="floating-message-button" type="button" aria-label="Mesaj yaz" aria-controls="message-panel" aria-expanded="false"><img src="images/message.png" alt=""><span>Mesaj yaz</span><span id="message-unread-badge" class="message-unread-badge" aria-label="Oxunmamış mesajlar" hidden></span></button>
     <div id="action-toast" class="action-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+    <dialog id="meter-edit-dialog" class="meter-dialog" aria-labelledby="meter-dialog-title">
+        <form id="meter-edit-form" class="meter-dialog-form">
+            <header class="meter-dialog-header">
+                <div><span class="meters-page-kicker"><i></i> SAYĞAC İDARƏETMƏSİ</span><h2 id="meter-dialog-title">Yeni sayğac</h2></div>
+                <button id="meter-dialog-close" class="issue-goods-dialog-close" type="button" aria-label="Pəncərəni bağla">×</button>
+            </header>
+            <label class="meter-dialog-field"><span>Xidmət növü</span><select id="meter-service-type" required><option value="electricity">İşıq</option><option value="gas">Qaz</option><option value="water">Su</option></select></label>
+            <label class="meter-dialog-field"><span>Yeri / adı</span><input id="meter-location" type="text" maxlength="100" placeholder="Məsələn, Anbar 1" required></label>
+            <label class="meter-dialog-field"><span>Sayğac nömrəsi <small>istəyə bağlı</small></span><input id="meter-serial" type="text" maxlength="80" placeholder="Sayğacın üstündəki nömrə"></label>
+            <div id="meter-baseline-fields" class="meter-baseline-fields">
+                <label class="meter-dialog-field"><span>Son məlum göstərici</span><input id="meter-baseline-reading" type="number" min="0" step="any" inputmode="decimal" required></label>
+                <label class="meter-dialog-field"><span>Həmin göstəricinin ayı</span><input id="meter-baseline-month" type="month" required></label>
+                <p>Bu başlanğıc göstəricidən sonrakı ayların sərfiyyatı hesablanacaq.</p>
+            </div>
+            <label id="meter-active-field" class="meter-active-field" hidden><input id="meter-active" type="checkbox" checked><span>Sayğac aktivdir</span></label>
+            <p id="meter-dialog-status" class="meter-dialog-status" role="status" aria-live="polite"></p>
+            <div class="meter-dialog-actions"><button id="meter-dialog-cancel" class="meters-secondary-button" type="button">Ləğv et</button><button class="meters-primary-button" type="submit"><span aria-hidden="true">✓</span> Yadda saxla</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="meter-tariffs-dialog" class="meter-dialog meter-tariffs-dialog" aria-labelledby="meter-tariffs-title">
+        <form id="meter-tariffs-form" class="meter-dialog-form">
+            <header class="meter-dialog-header">
+                <div><span class="meters-page-kicker"><i></i> QİYMƏT AYARLARI</span><h2 id="meter-tariffs-title">Tarifləri dəyiş</h2><p>Yeni qiymətlər gələcək oxunuşlara tətbiq olunur.</p></div>
+                <button id="meter-tariffs-close" class="issue-goods-dialog-close" type="button" aria-label="Pəncərəni bağla">×</button>
+            </header>
+            <div class="meter-tariff-fields">
+                <label class="meter-tariff-field meter-tariff-electricity"><span><i>⚡</i> İşıq <small>AZN / kVt·s</small></span><input id="meter-tariff-electricity" type="number" min="0" step="any" inputmode="decimal" placeholder="Tarifi daxil edin" required></label>
+                <label class="meter-tariff-field meter-tariff-gas"><span><i>♨</i> Qaz <small>AZN / m³</small></span><input id="meter-tariff-gas" type="number" min="0" step="any" inputmode="decimal" placeholder="Tarifi daxil edin" required></label>
+                <label class="meter-tariff-field meter-tariff-water"><span><i>💧</i> Su <small>AZN / m³</small></span><input id="meter-tariff-water" type="number" min="0" step="any" inputmode="decimal" placeholder="Tarifi daxil edin" required></label>
+            </div>
+            <p id="meter-tariffs-status" class="meter-dialog-status" role="status" aria-live="polite"></p>
+            <div class="meter-dialog-actions"><button id="meter-tariffs-cancel" class="meters-secondary-button" type="button">Ləğv et</button><button class="meters-primary-button" type="submit"><span aria-hidden="true">✓</span> Qiymətləri saxla</button></div>
+        </form>
+    </dialog>
+
     <dialog id="issue-goods-dialog" class="issue-goods-dialog">
         <form id="issue-goods-form" class="issue-goods-form">
             <header class="issue-goods-dialog-header">
@@ -985,7 +1058,7 @@
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=128"></script>
+    <script src="script.js?v=129"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>

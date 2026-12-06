@@ -1,0 +1,25 @@
+LİMAN ANBARI — SAYĞACLAR BÖLMƏSİ
+
+NƏ ÜÇÜN İSTİFADƏ OLUNUR
+- İşıq, qaz və su tariflərini ayrı saxlamaq.
+- Hər fiziki sayğacı ayrıca qeyd etmək. Eyni xidmətdən bir neçə sayğac ola bilər.
+- Hər ay sayğacdakı cari göstəricini yazmaq.
+- Sərfiyyatı cari göstərici − əvvəlki göstərici kimi, aylıq xərci isə sərfiyyat × tarif kimi hesablamaq.
+- Əvvəlki ayın qiymətini qorumaq. Yeni tarif yalnız bundan sonra daxil edilən oxunuşlarda istifadə olunur.
+
+İLK DƏFƏ QURULUŞ
+1. Layihədəki index.html, style.css, script.js və firebase-messaging-sw.js fayllarını saytın GitHub repozitoriyasına yeniləyin.
+2. Firebase Console-da uyğun layihəni açın: Firestore Database → Rules.
+3. Layihədəki firestore.rules faylının TAM məzmununu Rules bölməsinə yerləşdirib Publish düyməsini basın. Faylda əvvəlki qaydalar da saxlanılıb; yalnız yeni sayğac qaydasını ayrıca yerləşdirmək lazım deyil.
+4. Tətbiqə administrator hesabı ilə daxil olun və ana səhifədə Sayğaclar bölməsini açın.
+5. “Tarifləri dəyiş” düyməsində işıq, qaz və su üçün vahid qiymətləri daxil edib saxlayın.
+6. Hər sayğacı bir dəfə əlavə edin. Xidmət növünü, yerini/adını, istəyə görə sayğac nömrəsini, son məlum göstəricini və həmin göstəricinin ayını yazın.
+7. Başlanğıc göstəricinin ayı hesabat ayından əvvəl olmalıdır. Məsələn, 2026-11 ayının son göstəricisini başlanğıc kimi yazdıqdan sonra 2026-12 ayını seçib yeni göstəricini daxil edin.
+8. Aylıq oxunuşu “Oxunuşu yadda saxla” ilə təsdiqləyin. Sərfiyyat və xərc ekranda həmin ay üçün hesablanıb göstərilir.
+
+İŞ QAYDALARI
+- Hər yerin sayğacı üçün ayrıca qeyd yaradın; məsələn, “Anbar 01”, “Ofis”, “Nasosxana”.
+- Bir ayın göstəricisi əvvəlki ayın göstəricisindən kiçik ola bilməz. Sayğac dəyişdiriləndə köhnəsini arxivə köçürüb yenisini yaradın.
+- Əvvəlki ayın göstəricisi düzəldilsə, ondan sonrakı ayların sərfiyyatı yenidən hesablanır.
+- Sayğaclar və tariflər Firebase Firestore-da saxlanılır. Hazırda Excel/Google Sheets-ə bağlantı yoxdur.
+- Sayğac məlumatları Firestore qaydalarına əsasən yalnız tətbiqin administrator hesabına açıqdır.

@@ -5419,3 +5419,167 @@ body:not(.english-practice-screen) .distribution-signature-status { color: #7180
     .issue-signature-actions button { min-width: 100px; padding: 0 12px; }
     .issue-signature-actions #issue-signature-confirm { min-width: 132px; }
 }
+
+/* Liman kommunal sayğacları */
+.meters-view {
+    width: min(1240px, calc(100% - 36px));
+    margin: 24px auto 48px;
+    padding: 0 0 24px;
+    color: #233653;
+}
+.meters-page-header { display: grid; grid-template-columns: auto minmax(220px,1fr) auto; align-items: center; gap: 20px; margin-bottom: 23px; }
+.meters-back-button { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 1px solid #e1e7f1; border-radius: 13px; color: #526989; background: #fff; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
+.meters-back-button:hover { border-color: #b9c9ed; color: #345cae; background: #f8faff; }
+.meters-page-title { min-width: 0; }
+.meters-page-kicker { display: inline-flex; align-items: center; gap: 7px; color: #6280c7; font-size: 8px; font-weight: 850; letter-spacing: 1.1px; }
+.meters-page-kicker i { width: 7px; height: 7px; border-radius: 50%; background: #4dc18b; box-shadow: 0 0 0 4px rgba(77,193,139,.12); }
+.meters-page-title h2 { margin: 5px 0 4px; color: #182b4c; font-size: clamp(22px,3vw,30px); font-weight: 850; letter-spacing: -.8px; }
+.meters-page-title p { margin: 0; color: #7a89a0; font-size: 11px; line-height: 1.5; }
+.meters-page-actions { display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.meters-month-picker { display: grid; gap: 5px; min-width: 145px; color: #718099; font-size: 9px; font-weight: 750; }
+.meters-month-picker input { min-height: 40px; padding: 0 10px; border: 1px solid #dfe6f1; border-radius: 11px; color: #314868; background: #fff; font: inherit; font-size: 11px; }
+.meters-primary-button,.meters-secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 0 14px; border-radius: 12px; font: inherit; font-size: 10px; font-weight: 800; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+.meters-primary-button { border: 1px solid #436bd3; color: #fff; background: linear-gradient(135deg,#3969d8,#5878e7); box-shadow: 0 7px 17px rgba(62,99,204,.18); }
+.meters-primary-button:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(62,99,204,.25); }
+.meters-secondary-button { border: 1px solid #dfe6f1; color: #526989; background: #fff; }
+.meters-secondary-button:hover { border-color: #b9c9ed; color: #345cae; background: #f8faff; }
+.meters-primary-button:disabled,.meters-secondary-button:disabled { opacity: .55; cursor: wait; transform: none; }
+.meters-overview { display: grid; grid-template-columns: minmax(230px,.95fr) minmax(0,2fr); gap: 14px; margin-bottom: 22px; }
+.meters-total-card { position: relative; display: grid; align-content: center; min-height: 154px; padding: 22px 25px; overflow: hidden; border: 1px solid rgba(255,255,255,.48); border-radius: 20px; color: #fff; background: radial-gradient(circle at 87% 18%,rgba(255,255,255,.22),transparent 31%),linear-gradient(135deg,#3566d4 0%,#536fd9 57%,#7668ce 100%); box-shadow: 0 12px 30px rgba(57,86,181,.2); }
+.meters-total-kicker { position: relative; z-index: 1; color: rgba(255,255,255,.78); font-size: 8px; font-weight: 850; letter-spacing: 1.1px; }
+.meters-total-card > strong { position: relative; z-index: 1; margin-top: 9px; font-size: clamp(28px,4vw,38px); line-height: 1.08; letter-spacing: -1.3px; font-variant-numeric: tabular-nums; }
+.meters-month-progress { position: relative; z-index: 1; margin-top: 10px; color: rgba(255,255,255,.79); font-size: 9px; }
+.meters-total-decoration { position: absolute; right: 18px; bottom: -27px; color: rgba(255,255,255,.13); font-size: 140px; font-weight: 900; line-height: 1; transform: rotate(-12deg); }
+.meters-service-summaries { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px; }
+.meters-summary-card { display: grid; align-content: start; gap: 10px; min-width: 0; min-height: 154px; padding: 17px 16px 14px; border: 1px solid #e3e9f2; border-radius: 18px; background: #fff; box-shadow: 0 8px 22px rgba(31,51,88,.055); }
+.meters-summary-top { display: flex; align-items: center; gap: 8px; }
+.meters-service-icon { display: inline-grid; flex: none; width: 32px; height: 32px; place-items: center; border: 1px solid rgba(91,122,203,.12); border-radius: 11px; color: #5272c7; background: #eff3ff; font-size: 16px; }
+.meters-summary-label { color: #6d7d98; font-size: 10px; font-weight: 800; }
+.meters-summary-amount { overflow-wrap: anywhere; color: #243957; font-size: clamp(16px,2vw,22px); font-weight: 850; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
+.meters-summary-foot { color: #8a97ac; font-size: 8px; line-height: 1.5; }
+.meters-summary-electricity .meters-service-icon { color:#bb8421;background:#fff7e2;border-color:#f5e4b9; }
+.meters-summary-gas .meters-service-icon { color:#cc7352;background:#fff1ea;border-color:#f6ddd2; }
+.meters-summary-water .meters-service-icon { color:#328db9;background:#eaf8ff;border-color:#cfeaf6; }
+.meters-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+.meters-search { display: flex; align-items: center; gap: 9px; width: min(370px,100%); min-height: 41px; padding: 0 12px; border: 1px solid #e0e7f1; border-radius: 12px; color: #8795ab; background: #fff; }
+.meters-search > span { font-size: 20px; line-height: 1; }
+.meters-search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; color: #314868; background: transparent; font: inherit; font-size: 10px; }
+.meters-search input::placeholder { color:#9aa6b8; }
+.meters-filters { display: flex; align-items: center; gap: 5px; padding: 4px; border: 1px solid #e3e9f2; border-radius: 12px; background: #f5f7fb; }
+.meters-filters button { min-height: 31px; padding: 0 10px; border: 0; border-radius: 8px; color: #77869d; background: transparent; font: inherit; font-size: 9px; font-weight: 750; cursor: pointer; }
+.meters-filters button.is-active { color:#345dbb;background:#fff;box-shadow:0 2px 8px rgba(44,66,113,.1); }
+.meters-status { min-height: 17px; margin: 0 2px 13px; color: #8492a8; font-size: 9px; }
+.meters-list { display: grid; gap: 22px; }
+.meters-service-group { display: grid; gap: 11px; }
+.meters-group-heading { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+.meters-group-heading .meters-service-icon { width: 35px; height: 35px; }
+.meters-group-title { display: grid; gap: 3px; min-width: 0; }
+.meters-group-title h3 { margin: 0; color: #283d5e; font-size: 14px; font-weight: 850; }
+.meters-group-title > span { color: #8290a6; font-size: 8px; }
+.meters-group-unit { margin-left: auto; padding: 6px 9px; border: 1px solid #e3e9f2; border-radius: 999px; color: #75849b; background: #fff; font-size: 8px; font-weight: 750; }
+.meters-card-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.meter-card { display: grid; gap: 14px; min-width: 0; padding: 16px; border: 1px solid #e2e8f1; border-radius: 17px; background: #fff; box-shadow: 0 7px 21px rgba(31,51,88,.05); }
+.meter-card.is-archived { opacity: .75; background: #f9fafc; }
+.meter-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.meter-card-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.meter-card-identity .meters-service-icon { width: 39px; height: 39px; border-radius: 13px; }
+.meter-card-copy { min-width: 0; }
+.meter-card-service { color: #8895aa; font-size: 7px; font-weight: 850; letter-spacing: .8px; }
+.meter-card-copy h3 { margin: 3px 0; overflow: hidden; color: #233957; font-size: 13px; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
+.meter-card-copy p { margin: 0; overflow: hidden; color: #8794a9; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.meter-card-actions { display: flex; flex: none; gap: 5px; }
+.meter-icon-button { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid #e2e8f1; border-radius: 9px; color: #71819a; background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.meter-icon-button:hover { border-color:#b9c9ed;color:#3b62be;background:#f6f8ff; }
+.meter-icon-button.is-archive:hover { border-color:#f0d8d4;color:#b95d50;background:#fff6f3; }
+.meter-icon-button.is-restore { color:#318157;background:#f0faf4;border-color:#d1eddb; }
+.meter-reading-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: 9px; }
+.meter-previous-reading,.meter-current-reading { display: grid; align-content: center; gap: 6px; min-width: 0; min-height: 72px; padding: 10px 12px; border: 1px solid #e6ebf3; border-radius: 12px; background: #f7f9fd; }
+.meter-current-reading { border-color:#d5e0fa;background:#f4f7ff; }
+.meter-field-label { color: #8794a9; font-size: 8px; font-weight: 750; line-height: 1.35; }
+.meter-previous-reading strong { overflow-wrap: anywhere; color: #364e70; font-size: 14px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.meter-current-reading input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; color: #243b5d; background: transparent; font: inherit; font-size: 17px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.meter-current-reading input::placeholder { color:#acb7ca;font-size:11px;font-weight:600; }
+.meter-current-reading input:disabled { color:#8e9bb0; }
+.meter-calculation { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.meter-calculation-cell { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 9px 8px; border: 1px solid #edf0f5; border-radius: 10px; background: #fff; }
+.meter-calculation-cell > span { color: #8996a9; font-size: 7px; font-weight: 750; }
+.meter-calculation-cell > strong { overflow-wrap: anywhere; color: #4d6280; font-size: 9px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.meter-amount-cell { border-color:#e1e8fa;background:#f7f9ff; }
+.meter-amount-cell > strong { color:#375fbd; }
+.meter-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 9px; min-height: 34px; }
+.meter-card-status { color:#8290a5;font-size:8px;line-height:1.35; }
+.meter-card-status.is-error { color:#c34f55; }
+.meters-save-reading { flex: none; min-height: 34px; padding: 0 11px; border: 1px solid #456ed4; border-radius: 10px; color: #fff; background: #456ed4; font: inherit; font-size: 8px; font-weight: 800; cursor: pointer; }
+.meters-save-reading:hover:not(:disabled) { background:#355fc6;box-shadow:0 4px 11px rgba(54,95,198,.18); }
+.meters-save-reading:disabled { opacity:.48;cursor:not-allowed; }
+.meters-empty-state { display: grid; justify-items: center; gap: 9px; padding: 42px 18px; border: 1px dashed #dbe3ef; border-radius: 18px; text-align: center; background: rgba(255,255,255,.75); }
+.meters-empty-icon { display:grid;width:45px;height:45px;place-items:center;border-radius:15px;color:#5577ce;background:#edf2ff;font-size:22px;font-weight:800; }
+.meters-empty-state strong { color:#344a6c;font-size:13px; }
+.meters-empty-state p { max-width:420px;margin:0;color:#8391a6;font-size:9px;line-height:1.55; }
+.meters-empty-state .meters-primary-button { margin-top:4px; }
+
+.meter-dialog { width:min(520px,calc(100vw - 28px)); max-height:min(90dvh,760px); overflow:auto; padding:0; border:1px solid #e0e6f0; border-radius:20px; color:#253956; background:#fff; box-shadow:0 22px 70px rgba(23,42,78,.24); }
+.meter-dialog::backdrop { background:rgba(25,41,70,.4); backdrop-filter:blur(5px); }
+.meter-dialog-form { display:grid; gap:13px; padding:22px; }
+.meter-dialog-header { display:flex;align-items:flex-start;justify-content:space-between;gap:12px; }
+.meter-dialog-header h2 { margin:5px 0 0;color:#203556;font-size:20px;font-weight:850;letter-spacing:-.4px; }
+.meter-dialog-header p { margin:6px 0 0;color:#7e8ca2;font-size:9px;line-height:1.5; }
+.meter-dialog-field { display:grid;gap:6px;color:#657792;font-size:9px;font-weight:750; }
+.meter-dialog-field small { color:#9aa6b8;font-size:8px;font-weight:600; }
+.meter-dialog-field input,.meter-dialog-field select { width:100%;min-height:43px;box-sizing:border-box;padding:0 12px;border:1px solid #dfe6f1;border-radius:11px;outline:0;color:#314868;background:#fff;font:inherit;font-size:11px; }
+.meter-dialog-field input:focus,.meter-dialog-field select:focus { border-color:#8ca5ef;box-shadow:0 0 0 3px rgba(66,104,220,.1); }
+.meter-dialog-field input:disabled,.meter-dialog-field select:disabled { color:#8794a8;background:#f5f7fa; }
+.meter-baseline-fields { display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:13px;border:1px solid #e6ebf4;border-radius:14px;background:#f7f9fd; }
+.meter-baseline-fields > p { grid-column:1/-1;margin:0;color:#7e8ba0;font-size:8px;line-height:1.45; }
+.meter-baseline-fields.is-locked > p { color:#7486a7; }
+.meter-active-field { display:flex;align-items:center;gap:8px;color:#63748f;font-size:9px;font-weight:750; }
+.meter-active-field input { accent-color:#4268dc; }
+.meter-dialog-status { min-height:14px;margin:0;color:#71819a;font-size:9px;line-height:1.5; }
+.meter-dialog-status.is-error { color:#bb4650; }
+.meter-dialog-actions { display:flex;justify-content:flex-end;gap:8px;padding-top:3px; }
+.meter-tariff-fields { display:grid;gap:9px; }
+.meter-tariff-field { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #e6ebf3;border-radius:13px;background:#fafbfe; }
+.meter-tariff-field > span { display:grid;grid-template-columns:27px auto;align-items:center;gap:3px 7px;color:#344b6d;font-size:11px;font-weight:850; }
+.meter-tariff-field > span i { grid-row:span 2;display:grid;width:26px;height:26px;place-items:center;border-radius:8px;background:#fff;font-style:normal;font-size:14px; }
+.meter-tariff-field > span small { color:#8b98ac;font-size:8px;font-weight:650; }
+.meter-tariff-field input { width:150px;min-height:39px;box-sizing:border-box;padding:0 10px;border:1px solid #dce4f0;border-radius:10px;outline:0;color:#2f4668;background:#fff;font:inherit;font-size:11px;font-weight:800;text-align:right; }
+.meter-tariff-field input:focus { border-color:#8ca5ef;box-shadow:0 0 0 3px rgba(66,104,220,.1); }
+@media (max-width: 960px) {
+    .meters-page-header { grid-template-columns:auto minmax(0,1fr); }
+    .meters-page-actions { grid-column:1/-1;justify-content:flex-start; }
+    .meters-overview { grid-template-columns:1fr; }
+    .meters-total-card { min-height:125px; }
+    .meters-service-summaries { min-height:142px; }
+}
+@media (max-width: 680px) {
+    .meters-view { width:calc(100% - 24px);margin:15px auto 34px; }
+    .meters-page-header { grid-template-columns:1fr;gap:12px; }
+    .meters-back-button { justify-self:start; }
+    .meters-page-actions { display:grid;grid-template-columns:1fr 1fr;gap:7px; }
+    .meters-month-picker { grid-column:1/-1; }
+    .meters-month-picker input { width:100%;box-sizing:border-box; }
+    .meters-page-actions .meters-primary-button,.meters-page-actions .meters-secondary-button { width:100%;padding:0 8px; }
+    .meters-service-summaries { gap:7px; }
+    .meters-summary-card { min-height:128px;padding:12px 10px;gap:8px;border-radius:14px; }
+    .meters-summary-top { gap:6px; }
+    .meters-service-icon { width:28px;height:28px;border-radius:9px;font-size:14px; }
+    .meters-summary-label { font-size:9px; }
+    .meters-summary-amount { font-size:15px; }
+    .meters-summary-foot { font-size:7px; }
+    .meters-toolbar { align-items:stretch;flex-direction:column; }
+    .meters-search { width:auto; }
+    .meters-filters { overflow:auto;justify-content:flex-start; }
+    .meters-filters button { flex:1 0 auto;padding:0 9px; }
+    .meters-card-grid { grid-template-columns:1fr; }
+    .meter-card { padding:13px; }
+}
+@media (max-width: 400px) {
+    .meters-view { width:calc(100% - 18px); }
+    .meters-service-summaries { grid-template-columns:1fr; }
+    .meters-summary-card { min-height:0;grid-template-columns:1fr auto;align-items:center; }
+    .meters-summary-top { grid-column:1; }
+    .meters-summary-amount { grid-column:2;grid-row:1/3; }
+    .meters-summary-foot { grid-column:1; }
+    .meter-dialog-form { padding:17px; }
+    .meter-tariff-field input { width:125px; }
+}

@@ -1,15 +1,15 @@
 LİMAN ANBARI · MAL VERMƏ BÖLMƏSİ
 
-Bu yeniləmə “Mal ver” düyməsini işlək anbar siyahısına çevirir. Məhsulu seçəndə qalıq, veriləcək miqdar, şöbə, işçi və tarix forması açılır. Təsdiqdən sonra Paylama Jurnalına qeyd yazılır və Anbar Qalığında qalıq azaldılır.
+Bu yeniləmə “Mal ver” düyməsini işlək anbar siyahısına çevirir. Məhsulu seçəndə qalıq, veriləcək miqdar, şöbə, işçi, istifadə məqsədi və tarix forması açılır. Təhvil təsdiqindən əvvəl alan şəxs tam ekran ağ sahədə imza çəkir; telefon dəstəkləyəndə imza ekranı üfüqi vəziyyətə keçir. “Təmizlə” və “Təsdiqlə” düymələri sağ altda görünür. İmza Paylama Jurnalında şəkil kimi görünür və aylıq Excel hesabatına da daxil edilir. Paylama qeydinin üstünə basanda istifadə məqsədi və imza tətbiqdə açılır. Təsdiqdən sonra jurnal yazılır, “Ümumi Verilən” artırılır və “Cari Qalıq” düsturu qalıqdan həmin miqdarı çıxır.
 
 QURAŞDIRMA
 
 1. Əsas “Ceyhun anbar” Google Sheets faylına bağlı, hazırda Məray Su üçün işləyən Apps Script layihəsini aç.
 2. Apps Script-də mövcud Code.gs faylının içini tam təmizlə. Bu paketdəki yenilənmiş Meray-Su-Code.gs faylının bütün mətnini ora köçür və Save et. Bu faylda həm əvvəlki Məray Su funksiyaları, həm də yeni Mal ver funksiyası var. Ayrı Apps Script layihəsi yaratmaq lazım deyil.
-3. Funksiya siyahısından authorizeMarayWater seç, Run bas və icazələri təsdiqlə. Bu, Paylama Jurnalı vərəqinin I sütununda gizli “Əməliyyat ID” başlığı yaradır. I sütununda başqa məlumat varsa, kod onu dəyişməyəcək və xəta ilə dayanacaq.
+3. Funksiya siyahısından authorizeMarayWater seç, Run bas və icazələri təsdiqlə. Bu, Paylama Jurnalı vərəqində görünən “Hara üçün istifadə olunacaq” və “İmza” sütunlarını, gizli “Əməliyyat ID” və “İmza fayl ID” sütunlarını yaradır və mövcud paylama sətirlərinə də tətbiq edir. Sətirlər ağ fonda, 34 hündürlükdə olur; imza sütunu 160 enindədir və çərçivənin qalınlığı nazik saxlanıb rəngi tünd boz (#434343) edilir. Google Drive-da şəxsi “Liman Anbarı · Təhvil imzaları” qovluğu da yaradılır; Drive icazəsi soruşulanda Allow bas. PNG imzalar həmin qovluqda saxlanılır. Mövcud məlumat olan sütunları kod dəyişmir və boş sütun tapmasa xəta verir.
 4. Deploy → Manage deployments bölməsinə gir. Mövcud Web App deployment-in qələm işarəsini bas, Version hissəsindən New version seç və Deploy et. Execute as “Me”, giriş isə “Anyone” olaraq qalsın. Mövcud deployment-i yenilə ki, /exec linki dəyişməsin.
-5. GitHub-da bu tətbiq fayllarını yenilə: index.html, script.js, firebase-messaging-sw.js və app-config.js. app-config.js-də marayWaterApiUrl yeni Web App linkinə yenilənib.
-6. Saytı yenilə, administrator hesabı ilə daxil ol. Ana səhifədə və Paylama Jurnalında “Mal ver” düyməsini aç, siyahıdan malı seç, miqdarı və alan şəxsin məlumatlarını doldurub təsdiqlə.
+5. GitHub-da bu tətbiq fayllarını yenilə: index.html, style.css, script.js və firebase-messaging-sw.js. app-config.js-dəki mövcud marayWaterApiUrl Web App linkini saxla.
+6. Saytı yenilə, administrator hesabı ilə daxil ol. “Mal ver” bölməsində malı seç, məlumatları doldur, “Təhvil ver” bas, imzanı çək və “Təsdiqlə” bas. Paylama Jurnalında istifadə məqsədi və imzanı, tətbiqdə isə qeyd sətrinə basanda açılan imza və məqsədi yoxla.
 
 QEYDLƏR
 
@@ -17,5 +17,8 @@ QEYDLƏR
 - Web App Google hesabı adından işləyir, amma Sheets paylaşımı “Anyone” edilməməlidir. Sorğuda Firebase giriş tokeni və administrator UID-si yoxlanılır.
 - Apps Script “Anbar Qalığı” və “Paylanma Jurnalı” (və ya “Paylama Jurnalı”) vərəqlərini gözləyir. Anbar vərəqində “Malın adı və təsviri” (və ya “Malın adı”), “Cari qalıq” və “Rəflər” başlıqları olmalıdır. Paylama jurnalında tarix, malın adı, verilən miqdar, ölçü vahidi, şöbə və götürən işçi başlıqları tanınmalıdır.
 - Siyahı hər malın cədvəldəki dəqiq sətrini də götürür. Köhnə quraşdırılmış tətbiq sətr nömrəsini göndərməsə, server mal adı, kod və rəflə yalnız tək uyğun sətir tapanda davam edir; eyni uyğunluqda bir neçə sətir olsa dayanır. Miqdara 1-dən böyük rəqəm yazıb bir neçə vahid verə bilərsən.
-- Qalıq xanası düsturdursa, əvvəl paylama sətrini yazır və düsturun qalığı azaltdığını yoxlayır. Düstur qalığı azaltmasa, yeni paylama sətrini geri götürüb səbəbi göstərir. Düstursuz xanada qalıq birbaşa azaldılır.
+- Anbar vərəqində “Ümumi Verilən” sütunu varsa və xanası düsturla hesablanmırsa, mal verəndə həmin xanadakı rəqəm artırılır. “Cari Qalıq” düsturu qalığı hesablamalıdır (məsələn, `=SUM(E8,F8)-G8`). Düstur yeni qalığı hesablamasa, paylama qeydi və dəyişikliklər geri götürülür.
+- “Başlanğıc Qalıq” dəyişməz qalır; mal verəndə “Ümumi Verilən” artır və “Cari Qalıq” azalır.
 - Əməliyyat təsdiqi alınmadan tətbiq “Mal verildi” demir. Təkrar göndərişlərə qarşı gizli Əməliyyat ID istifadə olunur.
+- Təhvil imzası tətbiqdə çəkilən PNG şəkildir. Qələm xətti qalınlaşdırılıb və imza şəkli saxlanmazdan əvvəl imza ətrafına qədər kəsilir. Google Sheets-də imza həmin sətirin “İmza” sütununda yerləşir; yeni sətirlər 34 hündürlükdə, imza sütunu 160 enində və bütün paylama sətirləri ağ fondadır. Şəkil 150 × 30 ölçüdə yerləşir; xlsx faylını tətbiqdən endirəndə aylıq hesabatda da şəkil daxil edilir.
+- Aylıq Excel hesabatına imza şəkilləri təsdiqli tətbiq hesabı ilə daxil olanda əlavə olunur. Google Drive nüsxələri şəxsi qovluqda qalır; imza şəkillərinə tətbiqdə yalnız təsdiqlənmiş hesablar üçün server icazə verir.

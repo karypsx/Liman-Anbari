@@ -237,5 +237,17 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    match /meterSettings/{settingId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /meters/{meterId} {
+      allow read, write: if isAdmin();
+
+      match /readings/{monthId} {
+        allow read, write: if isAdmin();
+      }
+    }
   }
 }
