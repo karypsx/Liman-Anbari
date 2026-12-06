@@ -3099,6 +3099,17 @@ body:not(.english-practice-screen) .account-login-error { color: #b84f52 !import
 .issue-goods-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .issue-goods-dialog-actions button { min-height: 42px; padding: 0 14px; border-radius: 12px; font-size: 11px; }
 .issue-goods-dialog-actions button:disabled { opacity: .52; cursor: not-allowed; }
+.issue-signature-dialog { width: min(620px, calc(100vw - 28px)); max-height: min(90dvh, 760px); overflow: auto; padding: 0; border: 1px solid rgba(106,153,128,.26); border-radius: 22px; color: #eaf3ec; background: #111c17; box-shadow: 0 26px 80px rgba(0,0,0,.38); }
+.issue-signature-dialog::backdrop { background: rgba(5,12,9,.78); backdrop-filter: blur(8px); }
+.issue-signature-panel { display: grid; gap: 14px; padding: 22px; }
+.issue-signature-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.issue-signature-header h2 { margin: 5px 0 0; color: #edf5ef; font-size: 21px; }
+.issue-signature-help { margin: 0; color: #94a99a; font-size: 11px; line-height: 1.5; }
+.issue-signature-canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 5; border: 1px solid #d9dfdc; border-radius: 14px; background: #fff; touch-action: none; cursor: crosshair; }
+.issue-signature-status { min-height: 15px; margin: -5px 0 0; color: #d7ad72; font-size: 10px; line-height: 1.4; }
+.issue-signature-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.issue-signature-actions button { min-height: 42px; padding: 0 14px; border-radius: 12px; font-size: 11px; }
+.issue-signature-actions button:disabled { opacity: .52; cursor: not-allowed; }
 body:not(.english-practice-screen) .issue-goods-back { color: #4f6fc2; }
 body:not(.english-practice-screen) .issue-goods-back:hover { color: #3154ac; }
 body:not(.english-practice-screen) .issue-goods-page-kicker { color: #5973bd; }
@@ -3133,6 +3144,10 @@ body:not(.english-practice-screen) .issue-goods-field input { border-color: #e0e
 body:not(.english-practice-screen) .issue-goods-field input:focus { border-color: #8ca5ef; box-shadow: 0 0 0 3px rgba(66,104,220,.1); }
 body:not(.english-practice-screen) .issue-goods-field input::placeholder { color: #a5afbf; }
 body:not(.english-practice-screen) .issue-goods-field input[type="date"] { color-scheme: light; }
+body:not(.english-practice-screen) .issue-signature-dialog { border-color: #e0e6f0; color: #253956; background: #f9fafe; }
+body:not(.english-practice-screen) .issue-signature-dialog::backdrop { background: rgba(27,43,76,.48); }
+body:not(.english-practice-screen) .issue-signature-header h2 { color: #253956; }
+body:not(.english-practice-screen) .issue-signature-help { color: #52627c; }
 @media (max-width: 680px) {
     .issue-goods-screen #issue-goods-view { margin-top: 62px; }
     .issue-goods-list { grid-template-columns: minmax(0,1fr); }
@@ -3142,6 +3157,8 @@ body:not(.english-practice-screen) .issue-goods-field input[type="date"] { color
     .issue-goods-toolbar { grid-template-columns: minmax(0,1fr); }
     .issue-goods-toolbar > button { justify-self: end; }
     .issue-stock-card { gap: 8px; padding: 12px; }
+    .issue-signature-panel { padding: 17px; }
+    .issue-signature-actions button { flex: 1 1 auto; }
 }
 
 /* Açılış ekranının da əsas səhifə ilə rəng keçidi saxlanılır. */
@@ -5313,3 +5330,81 @@ body.about-screen .about-purpose p { color:#536782; }
 #home-warehouse-plan .home-scan-launch-icon { color: #fff; }
 #home-meters .home-scan-launch-icon svg,
 #home-warehouse-plan .home-scan-launch-icon svg { fill: none; stroke: currentColor; }
+
+/* Təhvil imzası üçün tam ekran ağ lövhə. */
+.issue-signature-dialog,
+body:not(.english-practice-screen) .issue-signature-dialog {
+    position: fixed !important;
+    inset: 0 !important;
+    box-sizing: border-box;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    color: #253956;
+    background: #fff;
+    box-shadow: none;
+    z-index: 2147483647 !important;
+}
+.issue-signature-dialog[open],
+body:not(.english-practice-screen) .issue-signature-dialog[open] { display: block; }
+.issue-signature-dialog::backdrop,
+body:not(.english-practice-screen) .issue-signature-dialog::backdrop {
+    background: #fff;
+    backdrop-filter: none;
+}
+.issue-signature-panel {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    gap: clamp(6px, 1.5dvh, 14px);
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    color: #253956;
+    background: #fff;
+}
+.issue-signature-header { align-items: center; min-height: 42px; }
+.issue-signature-header h2,
+body:not(.english-practice-screen) .issue-signature-header h2 { color: #253956; }
+.issue-signature-help,
+body:not(.english-practice-screen) .issue-signature-help { color: #52627c; }
+.issue-signature-canvas {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    aspect-ratio: auto;
+    border: 1px solid #d9dfdc;
+    border-radius: 10px;
+    background: #fff;
+}
+.issue-signature-status { margin: 0; }
+.issue-signature-actions {
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+.issue-signature-actions button {
+    flex: 0 0 auto;
+    min-width: 112px;
+    min-height: 50px;
+    border-radius: 12px;
+    font-size: 14px;
+}
+.issue-signature-actions #issue-signature-confirm { min-width: 156px; }
+@media (max-width: 420px) {
+    .issue-signature-panel { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+    .issue-signature-actions { gap: 8px; }
+    .issue-signature-actions button { min-width: 100px; padding: 0 12px; }
+    .issue-signature-actions #issue-signature-confirm { min-width: 132px; }
+}

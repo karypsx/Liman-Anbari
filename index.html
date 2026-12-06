@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#edf0f5">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-    <link rel="stylesheet" href="style.css?v=217">
+    <link rel="stylesheet" href="style.css?v=220">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -963,13 +963,28 @@
             <div class="issue-goods-dialog-actions"><button id="issue-goods-cancel" class="secondary-button" type="button">Ləğv et</button><button id="issue-goods-submit" class="primary-button" type="submit">Təhvil ver <span aria-hidden="true">→</span></button></div>
         </form>
     </dialog>
+    <dialog id="issue-signature-dialog" class="issue-signature-dialog" aria-labelledby="issue-signature-title">
+        <section class="issue-signature-panel">
+            <header class="issue-signature-header">
+                <div><span class="issue-goods-dialog-kicker">TƏHVİL İMZASI</span><h2 id="issue-signature-title">İmza çəkin</h2></div>
+                <button id="issue-signature-close" class="issue-goods-dialog-close" type="button" aria-label="Pəncərəni bağla">×</button>
+            </header>
+            <p class="issue-signature-help">Aşağıdakı ağ sahəyə barmaqla və ya siçanla imza çəkin.</p>
+            <canvas id="issue-signature-canvas" class="issue-signature-canvas" width="960" height="300" aria-label="İmza çəkmək üçün ağ sahə"></canvas>
+            <p id="issue-signature-status" class="issue-signature-status" role="status" aria-live="polite"></p>
+            <div class="issue-signature-actions">
+                <button id="issue-signature-clear" class="secondary-button" type="button">Təmizlə</button>
+                <button id="issue-signature-confirm" class="primary-button" type="button" disabled>Təsdiqlə <span aria-hidden="true">→</span></button>
+            </div>
+        </section>
+    </dialog>
     <script src="app-config.js?v=10"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=120"></script>
+    <script src="script.js?v=126"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>

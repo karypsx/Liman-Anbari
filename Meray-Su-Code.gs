@@ -14,7 +14,8 @@ function authorizeMarayWater() {
   sheet.getLastRow();
   const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
   getIssueStockLayout_(spreadsheet);
-  getIssueJournalLayout_(spreadsheet);
+  formatIssueJournalRows_(getIssueJournalLayout_(spreadsheet));
+  getIssueSignatureFolder_();
   UrlFetchApp.fetch("https://firestore.googleapis.com", { muteHttpExceptions: true });
 }
 
@@ -25,6 +26,9 @@ function doGet(e) {
     const uid = requireApprovedUser_(parameters.idToken || "");
     if (parameters.mode === "inventory") {
       return output_({ ok: true, records: readIssueStock_(SpreadsheetApp.openById(SPREADSHEET_ID)) }, callback);
+    }
+    if (parameters.mode === "signatures") {
+      return output_({ ok: true, signatures: readIssueSignaturesForMonth_(SpreadsheetApp.openById(SPREADSHEET_ID), parameters.month) }, callback);
     }
     if (parameters.mode === "status") {
       requireIssueAdministrator_(uid);
@@ -393,6 +397,7 @@ function getIssueStockLayout_(spreadsheet) {
     headerRow: headerRow,
     nameColumn: findIssueHeader_(headers, ["malin adi ve tesviri", "malin adi"]),
     quantityColumn: findIssueHeader_(headers, ["cari qaliq", "say", "qaliq"]),
+    issuedColumn: findIssueHeader_(headers, ["umumi verilen", "verilen miqdar", "umumi cixan"]),
     shelfColumn: findIssueHeader_(headers, ["refler", "ref", "ref kodu", "reflerin"]),
     codeColumn: findIssueHeader_(headers, ["malin kodu", "mal kodu", "kod"]),
     unitColumn: findIssueHeader_(headers, ["olcu vahidi", "olcu vahidi (eded)"])
@@ -439,7 +444,51 @@ function getIssueJournalLayout_(spreadsheet) {
   } else if (currentHeader !== ISSUE_ID_HEADER) {
     throw new Error("Paylama Jurnalı I sütunu boş olmalıdır; ora avtomatik əməliyyat ID-si yazılacaq.");
   }
-  return { sheet: sheet, headerRow: headerRow, columns: columns, idColumn: 9 };
+  const signatureColumn = ensureIssueJournalColumn_(sheet, headerRow, "İmza", ["İmza", "Təhvil alanın imzası"], 10);
+  const signatureFileColumn = ensureIssueJournalColumn_(sheet, headerRow, "İmza fayl ID", ["İmza fayl ID"], signatureColumn + 1);
+  sheet.setColumnWidth(signatureColumn, 160);
+  sheet.getRange(headerRow, signatureColumn).setBackground("#ffffff").setFontColor("#19324b").setFontWeight("bold");
+  sheet.hideColumns(signatureFileColumn);
+  return { sheet: sheet, headerRow: headerRow, columns: columns, idColumn: 9,
+    signatureColumn: signatureColumn, signatureFileColumn: signatureFileColumn };
+}
+
+function ensureIssueJournalColumn_(sheet, headerRow, headerName, aliases, startColumn) {
+  const headers = getIssueHeaders_(sheet, headerRow);
+  const normalizedAliases = aliases.map(normalizeIssueText_);
+  const existing = headers.findIndex(function (header) { return normalizedAliases.indexOf(header) >= 0; });
+  if (existing >= 0) return existing + 1;
+
+  const usedRows = Math.max(sheet.getLastRow(), headerRow);
+  for (let column = startColumn; column <= 20; column++) {
+    const values = sheet.getRange(1, column, usedRows, 1).getDisplayValues();
+    const formulas = sheet.getRange(1, column, usedRows, 1).getFormulas();
+    const empty = values.every(function (row, index) {
+      return !String(row[0] || "").trim() && !formulas[index][0];
+    });
+    if (!empty) continue;
+    sheet.getRange(headerRow, column).setValue(headerName)
+      .setFontWeight("bold").setBackground("#ffffff").setFontColor("#19324b");
+    if (normalizeIssueText_(headerName) === "imza") sheet.setColumnWidth(column, 160);
+    return column;
+  }
+  throw new Error("Paylama Jurnalında imza üçün boş sütun tapılmadı.");
+}
+
+function formatIssueJournalRows_(journal) {
+  const lastRow = journal.sheet.getLastRow();
+  if (lastRow <= journal.headerRow) return;
+  const firstDataRow = journal.headerRow + 1;
+  const rowCount = lastRow - journal.headerRow;
+  journal.sheet.getRange(firstDataRow, 1, rowCount, journal.signatureColumn)
+    .setBackground("#ffffff").setVerticalAlignment("middle");
+  journal.sheet.setRowHeights(firstDataRow, rowCount, 34);
+  journal.sheet.setColumnWidth(journal.signatureColumn, 160);
+  journal.sheet.getImages().forEach(function (image) {
+    const anchor = image.getAnchorCell();
+    if (anchor.getColumn() !== journal.signatureColumn || anchor.getRow() < firstDataRow || anchor.getRow() > lastRow) return;
+    image.setWidth(150).setHeight(30).setAnchorCellXOffset(5).setAnchorCellYOffset(4);
+  });
 }
 
 function readIssueStock_(spreadsheet) {
@@ -460,6 +509,44 @@ function readIssueStock_(spreadsheet) {
   }).filter(function (record) { return record.name; });
 }
 
+function readIssueSignaturesForMonth_(spreadsheet, monthKey) {
+  const month = String(monthKey || "").trim();
+  if (!/^\d{4}-\d{2}$/.test(month)) throw new Error("Hesabat ayı düzgün deyil.");
+  const journal = getIssueJournalLayout_(spreadsheet);
+  const lastRow = journal.sheet.getLastRow();
+  if (lastRow <= journal.headerRow) return [];
+  const count = lastRow - journal.headerRow;
+  const dates = journal.sheet.getRange(journal.headerRow + 1, journal.columns.date, count, 1).getValues();
+  const fileIds = journal.sheet.getRange(journal.headerRow + 1, journal.signatureFileColumn, count, 1).getDisplayValues();
+  const timeZone = spreadsheet.getSpreadsheetTimeZone();
+  const signatures = [];
+  fileIds.forEach(function (row, index) {
+    const fileId = String(row[0] || "").trim();
+    if (!fileId) return;
+    const dateValue = dates[index][0];
+    const dateMonth = dateValue instanceof Date
+      ? Utilities.formatDate(dateValue, timeZone, "yyyy-MM")
+      : String(dateValue || "").slice(0, 7);
+    if (dateMonth !== month) return;
+    const blob = DriveApp.getFileById(fileId).getBlob();
+    if (blob.getContentType() !== "image/png") throw new Error("Paylama jurnalında imza şəkli PNG formatında deyil.");
+    signatures.push({ row: journal.headerRow + index + 1, base64: Utilities.base64Encode(blob.getBytes()) });
+  });
+  return signatures;
+}
+
+function getIssueSignatureFolder_() {
+  const properties = PropertiesService.getScriptProperties();
+  const propertyKey = "LIMAN_ISSUE_SIGNATURE_FOLDER_ID";
+  const existingId = properties.getProperty(propertyKey);
+  if (existingId) {
+    try { return DriveApp.getFolderById(existingId); } catch (_) { properties.deleteProperty(propertyKey); }
+  }
+  const folder = DriveApp.createFolder("Liman Anbarı · Təhvil imzaları");
+  properties.setProperty(propertyKey, folder.getId());
+  return folder;
+}
+
 function issueStockAndAppendJournal_(spreadsheet, record) {
   const cached = CacheService.getScriptCache().get("liman-issue:" + record.id);
   if (cached) return JSON.parse(cached);
@@ -472,9 +559,15 @@ function issueStockAndAppendJournal_(spreadsheet, record) {
   }
 
   const oldQuantity = stock.quantity;
+  const issuedCell = stock.issuedColumn ? stock.sheet.getRange(stock.row, stock.issuedColumn) : null;
   const journalRow = appendIssueJournalRow_(journal, record);
   const balanceCell = stock.sheet.getRange(stock.row, stock.quantityColumn);
   try {
+    // The current balance in this workbook is calculated as starting + incoming - issued.
+    // If the issued-total cell is a plain value, keep it in sync with the journal entry.
+    if (issuedCell && !stock.issuedFormula) {
+      issuedCell.setValue(stock.issuedQuantity + record.quantity);
+    }
     if (stock.formula) {
       SpreadsheetApp.flush();
       const recalculated = parseIssueNumber_(balanceCell.getValue());
@@ -491,6 +584,13 @@ function issueStockAndAppendJournal_(spreadsheet, record) {
   } catch (error) {
     try {
       if (!stock.formula) balanceCell.setValue(oldQuantity);
+      if (issuedCell && !stock.issuedFormula) issuedCell.setValue(stock.issuedQuantity);
+      const signatureFileId = String(journal.sheet.getRange(journalRow, journal.signatureFileColumn).getDisplayValue() || "").trim();
+      journal.sheet.getImages().forEach(function (image) {
+        const anchor = image.getAnchorCell();
+        if (anchor.getRow() === journalRow && anchor.getColumn() === journal.signatureColumn) image.remove();
+      });
+      if (signatureFileId) DriveApp.getFileById(signatureFileId).setTrashed(true);
       if (journal.sheet.getLastRow() >= journalRow) journal.sheet.deleteRow(journalRow);
       SpreadsheetApp.flush();
     } catch (_) {}
@@ -531,15 +631,31 @@ function findIssueStockItem_(spreadsheet, record) {
   const balanceCell = layout.sheet.getRange(rowNumber, layout.quantityColumn);
   const quantity = parseIssueNumber_(balanceCell.getValue());
   if (!Number.isFinite(quantity) || quantity < 0) throw new Error("Seçilmiş malın cari qalığı ədədi deyil; cədvəli yoxlayın.");
+  let issuedQuantity = 0;
+  let issuedFormula = "";
+  if (layout.issuedColumn) {
+    const issuedCell = layout.sheet.getRange(rowNumber, layout.issuedColumn);
+    const rawIssuedQuantity = issuedCell.getValue();
+    issuedFormula = issuedCell.getFormula();
+    issuedQuantity = rawIssuedQuantity === "" || rawIssuedQuantity === null
+      ? 0
+      : parseIssueNumber_(rawIssuedQuantity);
+    if (!Number.isFinite(issuedQuantity) || issuedQuantity < 0) {
+      throw new Error("Seçilmiş malın “Ümumi Verilən” göstəricisi ədədi deyil; cədvəli yoxlayın.");
+    }
+  }
   return { sheet: layout.sheet, row: rowNumber, quantityColumn: layout.quantityColumn,
-    quantity: quantity, formula: balanceCell.getFormula() };
+    quantity: quantity, formula: balanceCell.getFormula(), issuedColumn: layout.issuedColumn,
+    issuedQuantity: issuedQuantity, issuedFormula: issuedFormula };
 }
 
 function appendIssueJournalRow_(journal, record) {
   const sheet = journal.sheet;
   const rowNumber = Math.max(sheet.getLastRow() + 1, journal.headerRow + 1);
   const columns = journal.columns;
-  const values = Array(journal.idColumn).fill("");
+  const signatureBlob = Utilities.newBlob(Utilities.base64Decode(record.signatureBase64), "image/png", record.id + ".png");
+  const signatureFile = getIssueSignatureFolder_().createFile(signatureBlob).setName(record.id + ".png");
+  const values = Array(journal.signatureFileColumn).fill("");
   if (columns.number > 0) values[columns.number - 1] = countIssueJournalRows_(journal) + 1;
   values[columns.date - 1] = dateValue_(record.date);
   if (columns.code > 0) values[columns.code - 1] = safeText_(record.code, 100);
@@ -549,11 +665,28 @@ function appendIssueJournalRow_(journal, record) {
   values[columns.department - 1] = safeText_(record.department, 120);
   values[columns.recipient - 1] = safeText_(record.recipient, 120);
   values[journal.idColumn - 1] = record.id;
-  sheet.getRange(rowNumber, 1, 1, values.length).setValues([values]);
+  values[journal.signatureFileColumn - 1] = signatureFile.getId();
+  try {
+    sheet.getRange(rowNumber, 1, 1, values.length).setValues([values]);
+    const image = sheet.insertImage(signatureBlob, journal.signatureColumn, rowNumber);
+    image.setWidth(150).setHeight(30).setAnchorCellXOffset(5).setAnchorCellYOffset(4)
+      .setAltTextTitle("Təhvil alanın imzası")
+      .setAltTextDescription("Bu paylama sətrinə əlavə edilmiş imza");
+  } catch (error) {
+    try {
+      sheet.getImages().forEach(function (image) {
+        const anchor = image.getAnchorCell();
+        if (anchor.getRow() === rowNumber && anchor.getColumn() === journal.signatureColumn) image.remove();
+      });
+      if (sheet.getLastRow() >= rowNumber) sheet.deleteRow(rowNumber);
+    } catch (_) {}
+    try { signatureFile.setTrashed(true); } catch (_) {}
+    throw new Error("İmza şəkli jurnal vərəqinə yazılmadı; təhvil təsdiqlənmədi. " + safeErrorMessage_(error));
+  }
   try {
     sheet.setRowHeight(rowNumber, 34);
-    sheet.getRange(rowNumber, 1, 1, 8)
-      .setBackground((rowNumber - journal.headerRow) % 2 ? "#e8f3fb" : "#ffffff")
+    sheet.getRange(rowNumber, 1, 1, journal.signatureColumn)
+      .setBackground("#ffffff")
       .setFontColor("#19324b").setFontSize(10).setVerticalAlignment("middle")
       .setBorder(true, true, true, true, true, true, "#b7cbd9", SpreadsheetApp.BorderStyle.SOLID);
     sheet.getRange(rowNumber, columns.date).setNumberFormat("dd.mm.yyyy").setHorizontalAlignment("center");
@@ -591,6 +724,9 @@ function validateIssueRecord_(record) {
   const recipient = String(record.recipient || "").trim();
   const quantity = Number(record.quantity);
   const date = String(record.date || "").trim();
+  const signatureMatch = String(record.signature || "").match(/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!signatureMatch || signatureMatch[1].length > 100000) throw new Error("İmza boşdur və ya şəkil ölçüsü çox böyükdür. Yenidən imza çəkin.");
+  try { Utilities.base64Decode(signatureMatch[1]); } catch (_) { throw new Error("İmza şəkli oxuna bilmədi. Yenidən imza çəkin."); }
   const parsedDate = dateValue_(date);
   if (!name || name.length > 200) throw new Error("Malın adı düzgün deyil.");
   if (!department || department.length > 120) throw new Error("Şöbənin adını düzgün yazın.");
@@ -602,7 +738,8 @@ function validateIssueRecord_(record) {
       || parsedDate.getMonth() + 1 !== Number(date.slice(5, 7))
       || parsedDate.getDate() !== Number(date.slice(8, 10))) throw new Error("Tarix düzgün deyil.");
   return { id: id, name: name, code: code, shelf: shelf, sheetRow: sheetRow, department: department,
-    recipient: recipient, quantity: quantity, unit: String(record.unit || "").trim(), date: date };
+    recipient: recipient, quantity: quantity, unit: String(record.unit || "").trim(), date: date,
+    signatureBase64: signatureMatch[1] };
 }
 
 function findIssueHeaderRow_(sheet, predicate) {
@@ -621,13 +758,14 @@ function getIssueHeaders_(sheet, rowNumber) {
 }
 
 function findIssueHeader_(headers, aliases) {
-  const index = headers.findIndex(function (header) {
-    return aliases.some(function (aliasText) {
-      const alias = normalizeIssueText_(aliasText);
+  for (let aliasIndex = 0; aliasIndex < aliases.length; aliasIndex++) {
+    const alias = normalizeIssueText_(aliases[aliasIndex]);
+    const index = headers.findIndex(function (header) {
       return header === alias || (alias.length > 3 && header.indexOf(alias) >= 0);
     });
-  });
-  return index < 0 ? 0 : index + 1;
+    if (index >= 0) return index + 1;
+  }
+  return 0;
 }
 
 function hasIssueHeader_(headers, aliases) {
