@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#edf0f5">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-    <link rel="stylesheet" href="style.css?v=220">
+    <link rel="stylesheet" href="style.css?v=222">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -958,6 +958,7 @@
             <label class="issue-goods-field"><span>Verilən miqdar</span><input id="issue-goods-quantity" type="number" min="0.01" step="any" inputmode="decimal" required></label>
             <label class="issue-goods-field"><span>Hansı şöbəyə verildi</span><input id="issue-goods-department" type="text" maxlength="120" placeholder="Məsələn, Sosial xidmətlər şöbəsi" required></label>
             <label class="issue-goods-field"><span>Malı götürən işçi</span><input id="issue-goods-recipient" type="text" maxlength="120" placeholder="Ad, soyad" autocomplete="name" required></label>
+            <label class="issue-goods-field"><span>Hara üçün istifadə olunacaq?</span><input id="issue-goods-purpose" type="text" maxlength="240" placeholder="Məsələn, anbar lampalarının dəyişdirilməsi" required></label>
             <label class="issue-goods-field"><span>Tarix</span><input id="issue-goods-date" type="date" required></label>
             <p id="issue-goods-form-status" class="issue-goods-form-status" role="status" aria-live="polite"></p>
             <div class="issue-goods-dialog-actions"><button id="issue-goods-cancel" class="secondary-button" type="button">Ləğv et</button><button id="issue-goods-submit" class="primary-button" type="submit">Təhvil ver <span aria-hidden="true">→</span></button></div>
@@ -984,7 +985,7 @@
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=126"></script>
+    <script src="script.js?v=128"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>

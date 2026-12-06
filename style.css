@@ -5402,6 +5402,17 @@ body:not(.english-practice-screen) .issue-signature-help { color: #52627c; }
     font-size: 14px;
 }
 .issue-signature-actions #issue-signature-confirm { min-width: 156px; }
+.distribution-entry[role="button"] { cursor: pointer; }
+.distribution-entry[role="button"]:focus-visible,
+.distribution-entry[role="button"][aria-expanded="true"] { outline: 2px solid #7c9bea; outline-offset: 2px; }
+.distribution-signature-preview { display: grid; gap: 9px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(67,67,67,.25); }
+.distribution-signature-preview[hidden] { display: none !important; }
+.distribution-purpose-detail { display: grid; gap: 4px; }
+.distribution-purpose-detail .distribution-detail-label { font-weight: 800; }
+.distribution-signature-status { margin: 0; color: #657793; font-size: 11px; line-height: 1.5; }
+.distribution-signature-image { display: block; max-width: min(100%, 360px); max-height: 110px; object-fit: contain; border: 1px solid #434343; border-radius: 5px; background: #fff; }
+body:not(.english-practice-screen) .distribution-signature-preview { border-color: #e8ecf3; }
+body:not(.english-practice-screen) .distribution-signature-status { color: #718099; }
 @media (max-width: 420px) {
     .issue-signature-panel { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
     .issue-signature-actions { gap: 8px; }

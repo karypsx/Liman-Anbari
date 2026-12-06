@@ -13,6 +13,7 @@ let issueReturnView = "home";
 let issueGoodsSaving = false;
 let issueGoodsApiReady = false;
 let distributionRecords = [];
+let distributionSignatureCache = new Map();
 let monthlyPurchaseRecords = [];
 let monthlyPurchaseReady = false;
 let distributionColumnIndexes = {};
@@ -1299,6 +1300,7 @@ const issueGoodsSelected = document.getElementById("issue-goods-selected");
 const issueGoodsQuantityInput = document.getElementById("issue-goods-quantity");
 const issueGoodsDepartmentInput = document.getElementById("issue-goods-department");
 const issueGoodsRecipientInput = document.getElementById("issue-goods-recipient");
+const issueGoodsPurposeInput = document.getElementById("issue-goods-purpose");
 const issueGoodsDateInput = document.getElementById("issue-goods-date");
 const issueGoodsFormStatus = document.getElementById("issue-goods-form-status");
 const issueGoodsSubmitButton = document.getElementById("issue-goods-submit");
@@ -3586,6 +3588,7 @@ async function submitIssueGoods(event) {
         quantity,
         department: issueGoodsDepartmentInput.value.trim(),
         recipient: issueGoodsRecipientInput.value.trim(),
+        purpose: issueGoodsPurposeInput.value.trim(),
         date: issueGoodsDateInput.value || localDateInputValue(),
         signature: issueGoodsSignatureDataUrl
     };
@@ -4716,7 +4719,7 @@ issueSignatureDialog.addEventListener("close", () => {
         if (!issueGoodsSignatureDataUrl && !issueGoodsDialog.open) issueGoodsDialog.showModal();
     }
 });
-[issueGoodsQuantityInput, issueGoodsDepartmentInput, issueGoodsRecipientInput, issueGoodsDateInput].forEach(input => {
+[issueGoodsQuantityInput, issueGoodsDepartmentInput, issueGoodsRecipientInput, issueGoodsPurposeInput, issueGoodsDateInput].forEach(input => {
     input.addEventListener("input", () => {
         if (!issueGoodsSignatureDataUrl) return;
         issueGoodsSignatureDataUrl = "";
@@ -4965,6 +4968,7 @@ function normalizeJournalHeader(value) {
 
 function renderDistributionRows(rows) {
     distributionRecords = [];
+    distributionSignatureCache.clear();
     const headerIndex = rows.findIndex(row => {
         const headers = row.map(normalizeJournalHeader);
         return headers.some(value => value.includes("tarix"))
@@ -4989,7 +4993,8 @@ function renderDistributionRows(rows) {
         quantity: column("verilən miqdar"),
         unit: column("ölçü vahidi"),
         department: column("hansı şöbəyə verildi"),
-        recipient: column("malı götürən işçi", "mal götürən işçi", "işçi (ad, soyad)")
+        recipient: column("malı götürən işçi", "mal götürən işçi", "işçi (ad, soyad)"),
+        purpose: column("hara üçün istifadə olunacaq", "istifadə məqsədi", "istifadə yeri")
     };
     distributionRecords = rows.slice(headerIndex + 1).map((row, index) => {
         row._sheetRow = headerIndex + index + 2;
@@ -5478,6 +5483,8 @@ function renderSelectedDistributionMonthlyRows() {
             row[distributionColumnIndexes.code] ? `Kod: ${row[distributionColumnIndexes.code]}` : "",
             row[distributionColumnIndexes.department] ? `Şöbə: ${row[distributionColumnIndexes.department]}` : "",
             row[distributionColumnIndexes.recipient] ? `Götürən: ${row[distributionColumnIndexes.recipient]}` : "",
+            distributionColumnIndexes.purpose >= 0 && row[distributionColumnIndexes.purpose]
+                ? `İstifadə məqsədi: ${row[distributionColumnIndexes.purpose]}` : "",
             formatMonthlyReportDate(date)
         ].filter(Boolean).join(" · ");
         copy.append(name, details);
@@ -5498,7 +5505,7 @@ function buildMonthlyDistributionWorksheet(records, monthKey, signatureImages) {
         `<row r="1" ht="34" customHeight="1">${inlineExcelCell("A1", `AYLIQ PAYLAMA HESABATI · ${monthLabel.toLocaleUpperCase("az-AZ")}`, 1)}</row>`,
         `<row r="2" ht="27" customHeight="1">${inlineExcelCell("A2", "Hesabat ayı", 2)}${inlineExcelCell("B2", monthLabel, 3)}${inlineExcelCell("D2", "Paylama qeydləri", 2)}${numberExcelCell("E2", records.length, 6)}${inlineExcelCell("G2", "Şöbələr", 2)}${numberExcelCell("H2", departments.size, 6)}</row>`,
         `<row r="3" ht="8" customHeight="1"></row>`,
-        `<row r="4" ht="32" customHeight="1">${inlineExcelCell("A4", "№", 4)}${inlineExcelCell("B4", "Tarix", 4)}${inlineExcelCell("C4", "Malın kodu", 4)}${inlineExcelCell("D4", "Malın adı", 4)}${inlineExcelCell("E4", "Verilən miqdar", 4)}${inlineExcelCell("F4", "Ölçü vahidi", 4)}${inlineExcelCell("G4", "Hansı şöbəyə verildi", 4)}${inlineExcelCell("H4", "Malı götürən işçi", 4)}${inlineExcelCell("I4", "İmza", 4)}</row>`
+        `<row r="4" ht="32" customHeight="1">${inlineExcelCell("A4", "№", 4)}${inlineExcelCell("B4", "Tarix", 4)}${inlineExcelCell("C4", "Malın kodu", 4)}${inlineExcelCell("D4", "Malın adı", 4)}${inlineExcelCell("E4", "Verilən miqdar", 4)}${inlineExcelCell("F4", "Ölçü vahidi", 4)}${inlineExcelCell("G4", "Hansı şöbəyə verildi", 4)}${inlineExcelCell("H4", "Malı götürən işçi", 4)}${inlineExcelCell("I4", "İmza", 4)}${inlineExcelCell("J4", "Hara üçün istifadə olunacaq", 4)}</row>`
     ];
     records.forEach(({ row: values, date }, index) => {
         const rowNumber = index + 5;
@@ -5507,10 +5514,11 @@ function buildMonthlyDistributionWorksheet(records, monthKey, signatureImages) {
             ? numberExcelCell(`E${rowNumber}`, parseIssueQuantity(rawQuantity), 6)
             : inlineExcelCell(`E${rowNumber}`, "—", 5);
         const signatureMark = signedRows.has(rowNumber) ? "" : "—";
-        rows.push(`<row r="${rowNumber}" ht="58" customHeight="1">${numberExcelCell(`A${rowNumber}`, index + 1, 6)}${inlineExcelCell(`B${rowNumber}`, formatMonthlyReportDate(date), 5)}${inlineExcelCell(`C${rowNumber}`, values[distributionColumnIndexes.code] || "—", 5)}${inlineExcelCell(`D${rowNumber}`, values[distributionColumnIndexes.name] || "Adsız mal", 5)}${quantity}${inlineExcelCell(`F${rowNumber}`, values[distributionColumnIndexes.unit] || "—", 5)}${inlineExcelCell(`G${rowNumber}`, values[distributionColumnIndexes.department] || "—", 5)}${inlineExcelCell(`H${rowNumber}`, values[distributionColumnIndexes.recipient] || "—", 5)}${inlineExcelCell(`I${rowNumber}`, signatureMark, 5)}</row>`);
+        const purpose = distributionColumnIndexes.purpose >= 0 ? values[distributionColumnIndexes.purpose] : "";
+        rows.push(`<row r="${rowNumber}" ht="58" customHeight="1">${numberExcelCell(`A${rowNumber}`, index + 1, 6)}${inlineExcelCell(`B${rowNumber}`, formatMonthlyReportDate(date), 5)}${inlineExcelCell(`C${rowNumber}`, values[distributionColumnIndexes.code] || "—", 5)}${inlineExcelCell(`D${rowNumber}`, values[distributionColumnIndexes.name] || "Adsız mal", 5)}${quantity}${inlineExcelCell(`F${rowNumber}`, values[distributionColumnIndexes.unit] || "—", 5)}${inlineExcelCell(`G${rowNumber}`, values[distributionColumnIndexes.department] || "—", 5)}${inlineExcelCell(`H${rowNumber}`, values[distributionColumnIndexes.recipient] || "—", 5)}${inlineExcelCell(`I${rowNumber}`, signatureMark, 5)}${inlineExcelCell(`J${rowNumber}`, purpose || "—", 5)}</row>`);
     });
     const drawing = signatureImages.length ? "<drawing r:id=\"rId2\"/>" : "";
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:I${lastRow}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="7" customWidth="1"/><col min="2" max="2" width="15" customWidth="1"/><col min="3" max="3" width="17" customWidth="1"/><col min="4" max="4" width="40" customWidth="1"/><col min="5" max="5" width="16" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/><col min="7" max="7" width="30" customWidth="1"/><col min="8" max="8" width="30" customWidth="1"/><col min="9" max="9" width="22" customWidth="1"/></cols><sheetData>${rows.join("")}</sheetData><autoFilter ref="A4:I${lastRow}"/><mergeCells count="1"><mergeCell ref="A1:I1"/></mergeCells><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>${drawing}</worksheet>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:J${lastRow}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="7" customWidth="1"/><col min="2" max="2" width="15" customWidth="1"/><col min="3" max="3" width="17" customWidth="1"/><col min="4" max="4" width="40" customWidth="1"/><col min="5" max="5" width="16" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/><col min="7" max="7" width="30" customWidth="1"/><col min="8" max="8" width="30" customWidth="1"/><col min="9" max="9" width="22" customWidth="1"/><col min="10" max="10" width="40" customWidth="1"/></cols><sheetData>${rows.join("")}</sheetData><autoFilter ref="A4:J${lastRow}"/><mergeCells count="1"><mergeCell ref="A1:J1"/></mergeCells><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>${drawing}</worksheet>`;
 }
 
 function buildMonthlyDistributionDrawing(signatureImages) {
@@ -5735,6 +5743,76 @@ function normalizeSearchText(value) {
         .trim();
 }
 
+async function getDistributionSignatureBase64(row) {
+    const date = parseJournalDate(row[distributionColumnIndexes.date]);
+    if (!date || Number.isNaN(date.getTime())) return "";
+    const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    let signaturesPromise = distributionSignatureCache.get(month);
+    if (!signaturesPromise) {
+        signaturesPromise = requestIssueGoodsApi("signatures", { month }).then(payload =>
+            new Map((payload.signatures || []).map(item => [Number(item.row), String(item.base64 || "")]))
+        ).catch(error => {
+            distributionSignatureCache.delete(month);
+            throw error;
+        });
+        distributionSignatureCache.set(month, signaturesPromise);
+    }
+    const signatures = await signaturesPromise;
+    return signatures.get(Number(row._sheetRow)) || "";
+}
+
+async function toggleDistributionEntryPreview(row, entry, preview) {
+    const opening = preview.hidden;
+    preview.hidden = !opening;
+    entry.setAttribute("aria-expanded", String(opening));
+    if (!opening) return;
+
+    preview.replaceChildren();
+    const purpose = distributionColumnIndexes.purpose >= 0
+        ? String(row[distributionColumnIndexes.purpose] || "").trim()
+        : "";
+    if (purpose) {
+        const purposeLine = document.createElement("div");
+        purposeLine.className = "distribution-detail distribution-purpose-detail";
+        const label = document.createElement("strong");
+        label.className = "distribution-detail-label";
+        label.textContent = "İstifadə məqsədi:";
+        const value = document.createElement("span");
+        value.textContent = purpose;
+        purposeLine.append(label, value);
+        preview.appendChild(purposeLine);
+    }
+
+    const status = document.createElement("p");
+    status.className = "distribution-signature-status";
+    status.setAttribute("role", "status");
+    preview.appendChild(status);
+    if (!issueGoodsApiUrl) {
+        status.textContent = "İmza üçün Apps Script bağlantısı qurulmayıb.";
+        return;
+    }
+    if (!currentAuthUser) {
+        status.textContent = "İmzanı görmək üçün tətbiq hesabınıza daxil olun.";
+        return;
+    }
+    status.textContent = "İmza yüklənir…";
+    try {
+        const signature = await getDistributionSignatureBase64(row);
+        if (!signature) {
+            status.textContent = "Bu təhvil qeydi üçün imza tapılmadı.";
+            return;
+        }
+        const image = document.createElement("img");
+        image.className = "distribution-signature-image";
+        image.src = `data:image/png;base64,${signature}`;
+        image.alt = `${row[distributionColumnIndexes.name] || "Mal"} təhvilinin imzası`;
+        status.remove();
+        preview.appendChild(image);
+    } catch (error) {
+        status.textContent = error.message || "İmzanı yükləmək olmadı.";
+    }
+}
+
 function renderFilteredDistribution() {
     distributionList.replaceChildren();
     const query = normalizeSearchText(distributionSearchInput.value);
@@ -5751,6 +5829,10 @@ function renderFilteredDistribution() {
     matches.forEach(row => {
         const entry = document.createElement("li");
         entry.className = "distribution-entry";
+        entry.setAttribute("role", "button");
+        entry.setAttribute("tabindex", "0");
+        entry.setAttribute("aria-expanded", "false");
+        entry.title = "İstifadə məqsədi və imzanı görmək üçün basın";
         const top = document.createElement("div");
         top.className = "distribution-entry-top";
         const item = document.createElement("div");
@@ -5787,7 +5869,19 @@ function renderFilteredDistribution() {
                 detail.append(detailLabel, detailValue);
                 details.appendChild(detail);
             });
-        entry.append(top, details);
+        const preview = document.createElement("div");
+        preview.className = "distribution-signature-preview";
+        preview.hidden = true;
+        entry.append(top, details, preview);
+        entry.addEventListener("click", event => {
+            if (event.target instanceof Element && event.target.closest("a, button")) return;
+            void toggleDistributionEntryPreview(row, entry, preview);
+        });
+        entry.addEventListener("keydown", event => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            void toggleDistributionEntryPreview(row, entry, preview);
+        });
         distributionList.appendChild(entry);
     });
 }
