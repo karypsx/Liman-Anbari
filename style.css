@@ -2206,6 +2206,51 @@ body.approval-screen .approval-approve-button { min-height: 42px; padding-inline
     background: linear-gradient(110deg, #59cdd0, #78ded1);
     box-shadow: 0 12px 25px rgba(47, 177, 174, .16);
 }
+.maray-water-report-filters {
+    display: grid;
+    grid-template-columns: minmax(130px, .8fr) minmax(160px, 1.2fr) auto;
+    align-items: end;
+    gap: 10px;
+    width: min(100%, 700px);
+    justify-self: center;
+    padding: 12px;
+    border: 1px solid rgba(133, 184, 158, .14);
+    border-radius: 15px;
+    background: rgba(17, 29, 25, .72);
+}
+.maray-water-report-filter-heading { display: grid; grid-column: 1 / -1; gap: 4px; padding: 1px 2px 3px; }
+.maray-water-report-filter-heading span { color: #78cdb0; font-size: 9px; font-weight: 850; letter-spacing: 1.15px; }
+.maray-water-report-filter-heading strong { color: #e0eee8; font-size: 12px; font-weight: 720; }
+.maray-water-report-filter { display: grid; gap: 6px; min-width: 0; color: #9eb6ad; font-size: 10px; font-weight: 700; }
+.maray-water-report-filter input,
+.maray-water-report-filter select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid rgba(133, 184, 158, .2);
+    border-radius: 10px;
+    color: #e6f3ed;
+    background: rgba(4, 13, 10, .55);
+    color-scheme: dark;
+    font: inherit;
+    font-size: 11px;
+}
+.maray-water-report-filter input:focus,
+.maray-water-report-filter select:focus { outline: 2px solid rgba(89, 205, 208, .55); outline-offset: 1px; }
+.maray-water-filter-clear {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid rgba(117, 206, 183, .2);
+    border-radius: 10px;
+    color: #b8ddd0;
+    background: rgba(63, 137, 112, .13);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 750;
+    cursor: pointer;
+}
+.maray-water-filter-clear:hover { border-color: rgba(117, 206, 183, .45); background: rgba(63, 137, 112, .22); }
 .maray-water-summary {
     display: flex;
     align-items: center;
@@ -2310,6 +2355,8 @@ body.approval-screen .approval-approve-button { min-height: 42px; padding-inline
     .maray-water-screen #maray-water-view { gap: 13px; }
     .maray-water-screen .maray-water-form { padding: 14px; }
     .maray-water-screen .maray-water-summary { margin-top: 3px; }
+    .maray-water-report-filters { grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+    .maray-water-filter-clear { grid-column: 1 / -1; }
     .maray-water-screen .maray-water-record-list { width: 100%; max-width: none; justify-self: stretch; }
     .maray-water-allocation-head,
     .maray-water-allocation-row { grid-template-columns: minmax(68px, 82px) minmax(0, 1fr) 28px; gap: 6px; }
@@ -2330,7 +2377,7 @@ body.approval-screen .approval-approve-button { min-height: 42px; padding-inline
 @media (min-width: 900px) {
     .maray-water-screen #maray-water-view {
         grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-        grid-template-rows: auto auto minmax(0, 1fr) auto;
+        grid-template-rows: auto auto auto minmax(0, 1fr) auto;
         align-items: start;
         gap: 20px 38px;
         margin-top: 62px;
@@ -2338,9 +2385,10 @@ body.approval-screen .approval-approve-button { min-height: 42px; padding-inline
     .maray-water-screen .area-page-heading { grid-column: 1 / -1; }
     .maray-water-screen .area-page-heading h2 { font-size: 36px; }
     .maray-water-screen .area-page-heading p { max-width: 600px; font-size: 14px; }
+    .maray-water-screen .maray-water-report-filters { grid-column: 1 / -1; grid-row: 2; width: min(100%, 780px); }
     .maray-water-screen .maray-water-form {
         grid-column: 1;
-        grid-row: 2 / span 2;
+        grid-row: 3 / span 2;
         gap: 17px;
         padding: 22px;
         border-radius: 22px;
@@ -2349,13 +2397,13 @@ body.approval-screen .approval-approve-button { min-height: 42px; padding-inline
     .maray-water-screen .area-field { gap: 8px; font-size: 12px; }
     .maray-water-screen .area-field input,
     .maray-water-screen .area-field textarea { min-height: 50px; padding-inline: 14px; font-size: 14px; }
-    .maray-water-screen .maray-water-summary { grid-column: 2; grid-row: 2; margin: 2px 2px -2px; }
+    .maray-water-screen .maray-water-summary { grid-column: 2; grid-row: 3; margin: 2px 2px -2px; }
     .maray-water-screen .maray-water-summary > div > span { font-size: 10px; }
     .maray-water-screen .maray-water-summary strong { font-size: 11px; }
     .maray-water-screen .maray-water-summary output { font-size: 18px; }
     .maray-water-screen .maray-water-record-list {
         grid-column: 2;
-        grid-row: 3;
+        grid-row: 4;
         width: min(94%, 660px);
         max-height: min(58vh, 620px);
         overflow-y: auto;
@@ -2367,7 +2415,7 @@ body.approval-screen .approval-approve-button { min-height: 42px; padding-inline
     .maray-water-screen .maray-water-record-quantity { font-size: 12px; }
     .maray-water-screen .maray-water-record-details,
     .maray-water-screen .maray-water-record-note { font-size: 11px; }
-    .maray-water-screen .maray-water-home { grid-column: 1 / -1; grid-row: 4; }
+    .maray-water-screen .maray-water-home { grid-column: 1 / -1; grid-row: 5; }
 }
 
 /* Aşağı hündürlüklü kompüter ekranlarında ana səhifə və footer birlikdə görünsün. */
@@ -5583,3 +5631,107 @@ body:not(.english-practice-screen) .distribution-signature-status { color: #7180
     .meter-dialog-form { padding:17px; }
     .meter-tariff-field input { width:125px; }
 }
+
+/* Məray Su ekranı üçün açıq, su rəngli görünüş. */
+body.maray-water-screen {
+    color-scheme: light;
+    background: radial-gradient(ellipse at 14% 0%, #d9f4f0 0%, #f3f8fb 43%, #e8f1f7 100%);
+    color: #18384c;
+}
+body.maray-water-screen .container { color: #18384c; }
+body.maray-water-screen #maray-water-view { color: #18384c; }
+body.maray-water-screen .area-page-heading h2 { color: #173b50; }
+body.maray-water-screen .area-page-heading p { color: #627d8b; }
+body.maray-water-screen .area-page-kicker { color: #168c8b; }
+body.maray-water-screen .area-page-kicker .dashboard-live-dot { background: #2bb9ad; box-shadow: 0 0 10px rgba(43,185,173,.26); }
+body.maray-water-screen .maray-water-report-filters {
+    border-color: #d6e9e9;
+    background: rgba(255,255,255,.9);
+    box-shadow: 0 10px 28px rgba(37,91,105,.08);
+}
+body.maray-water-screen .maray-water-report-filter-heading span { color: #158e8a; }
+body.maray-water-screen .maray-water-report-filter-heading strong { color: #234b5d; }
+body.maray-water-screen .maray-water-report-filter { color: #587482; }
+body.maray-water-screen .maray-water-report-filter input,
+body.maray-water-screen .maray-water-report-filter select {
+    border-color: #d3e1e8;
+    color: #193c50;
+    background: #f8fbfd;
+    color-scheme: light;
+}
+body.maray-water-screen .maray-water-report-filter input:focus,
+body.maray-water-screen .maray-water-report-filter select:focus { outline-color: rgba(33,160,157,.38); }
+body.maray-water-screen .maray-water-filter-clear {
+    border-color: #c6e5e1;
+    color: #137b78;
+    background: #e9f7f5;
+}
+body.maray-water-screen .maray-water-filter-clear:hover { border-color: #9ed6d0; background: #def2ef; }
+body.maray-water-screen .maray-water-form {
+    border-color: #d8e7eb;
+    background: rgba(255,255,255,.94);
+    box-shadow: 0 14px 36px rgba(34,75,97,.09);
+}
+body.maray-water-screen .maray-water-form .area-field { color: #37596b; }
+body.maray-water-screen .maray-water-form .area-field input,
+body.maray-water-screen .maray-water-form .area-field textarea,
+body.maray-water-screen .maray-water-allocation-row input {
+    border-color: #d4e2e9;
+    color: #173b50;
+    background: #f8fbfd;
+}
+body.maray-water-screen .maray-water-form .area-field input::placeholder,
+body.maray-water-screen .maray-water-form .area-field textarea::placeholder,
+body.maray-water-screen .maray-water-allocation-row input::placeholder { color: #8aa0aa; }
+body.maray-water-screen .maray-water-form .area-field input:focus,
+body.maray-water-screen .maray-water-form .area-field textarea:focus,
+body.maray-water-screen .maray-water-allocation-row input:focus {
+    border-color: #75c8c1;
+    box-shadow: 0 0 0 3px rgba(52,173,164,.12);
+}
+body.maray-water-screen .maray-water-allocation-head { color: #6d8793; }
+body.maray-water-screen .maray-water-add-allocation { color: #148b86; }
+body.maray-water-screen .maray-water-add-allocation:hover { color: #086c69; }
+body.maray-water-screen .maray-water-remove-allocation { color: #547680; background: #eaf3f4; }
+body.maray-water-screen .maray-water-remove-allocation:hover { color: #176e70; background: #dcefee; }
+body.maray-water-screen .maray-water-save {
+    color: #ffffff;
+    background: linear-gradient(110deg, #168f91, #2db8aa);
+    box-shadow: 0 10px 23px rgba(29,151,148,.2);
+}
+body.maray-water-screen .maray-water-save:hover { background: linear-gradient(110deg, #117d81, #23a99e); }
+body.maray-water-screen .maray-water-sync-note { color: #68838d; }
+body.maray-water-screen .maray-water-summary {
+    border: 1px solid #d5e9e8;
+    background: linear-gradient(125deg, #e5f7f3, #f5fbfc 68%, #eaf3f8);
+    box-shadow: 0 9px 24px rgba(53,94,104,.07);
+}
+body.maray-water-screen .maray-water-summary > div > span { color: #557883; }
+body.maray-water-screen .maray-water-summary strong { color: #244c5d; }
+body.maray-water-screen .maray-water-summary output { color: #087f81; }
+body.maray-water-screen .maray-water-record-card {
+    border-color: #dce9ed;
+    border-left-color: #48b8a7;
+    color: #355668;
+    background: linear-gradient(145deg, #ffffff, #f7fbfc);
+    box-shadow: 0 10px 25px rgba(32,75,93,.08);
+}
+body.maray-water-screen .maray-water-record-card:hover {
+    border-color: #c3e2e2;
+    border-left-color: #27a995;
+    background: linear-gradient(145deg, #ffffff, #f0faf8);
+    box-shadow: 0 14px 30px rgba(32,75,93,.11);
+}
+body.maray-water-screen .maray-water-record-kicker { color: #138d81; }
+body.maray-water-screen .maray-water-record-destination { color: #1e4256; }
+body.maray-water-screen .maray-water-record-quantity { color: #147f6f; background: #e6f6f0; }
+body.maray-water-screen .maray-water-edit-button { border-color: #d5e9df; color: #39866d; background: #f2faf6; }
+body.maray-water-screen .maray-water-edit-button:hover { color: #176b50; background: #e6f6ed; }
+body.maray-water-screen .maray-water-delete-button { border-color: #f0dede; color: #b27676; background: #fff8f8; }
+body.maray-water-screen .maray-water-record-allocation { color: #4d6b7a; background: #f0f6f8; }
+body.maray-water-screen .maray-water-record-allocation strong { color: #264d5e; }
+body.maray-water-screen .maray-water-record-details { color: #687f8b; }
+body.maray-water-screen .maray-water-record-note { color: #627b87; background: #f2f7f8; }
+body.maray-water-screen .maray-water-empty { border-color: #cbdfe4; color: #5e7b87; background: rgba(255,255,255,.78); }
+body.maray-water-screen .maray-water-home { border-color: #cee1e7; color: #315f70; background: #f7fbfc; }
+body.maray-water-screen .maray-water-home:hover { border-color: #a9d3d5; color: #176e70; background: #edf8f7; }

@@ -1219,6 +1219,9 @@ const marayWaterNoteInput = document.getElementById("maray-water-note");
 const marayWaterRecordList = document.getElementById("maray-water-record-list");
 const marayWaterCount = document.getElementById("maray-water-count");
 const marayWaterTotal = document.getElementById("maray-water-total");
+const marayWaterMonthFilter = document.getElementById("maray-water-month-filter");
+const marayWaterDestinationFilter = document.getElementById("maray-water-destination-filter");
+const marayWaterFilterClear = document.getElementById("maray-water-filter-clear");
 const marayWaterSyncNote = document.getElementById("maray-water-sync-note");
 const marayWaterSaveButton = document.getElementById("maray-water-save");
 const marayWaterCancelEditButton = document.getElementById("maray-water-cancel-edit");
@@ -3953,14 +3956,37 @@ function collectMarayWaterAllocations() {
 }
 
 function renderMarayWaterRecords() {
-    const records = [...marayWaterRecords].sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
+    const savedDestination = marayWaterDestinationFilter.value;
+    const destinations = [...new Map(marayWaterRecords.flatMap(record => record.allocations || [])
+        .map(item => String(item.destination || "").trim())
+        .filter(Boolean)
+        .map(name => [name.replace(/\s+/g, " ").toLocaleLowerCase("az-AZ"), name])).values()]
+        .sort((a, b) => a.localeCompare(b, "az-AZ"));
+    marayWaterDestinationFilter.replaceChildren(new Option("Bütün yerlər", ""));
+    destinations.forEach(name => marayWaterDestinationFilter.add(new Option(name, name)));
+    marayWaterDestinationFilter.value = destinations.includes(savedDestination) ? savedDestination : "";
+
+    const month = marayWaterMonthFilter.value;
+    const destinationKey = marayWaterDestinationFilter.value.trim().replace(/\s+/g, " ").toLocaleLowerCase("az-AZ");
+    const records = marayWaterRecords.map(record => ({
+        ...record,
+        reportAllocations: (record.allocations || []).filter(item => {
+            const sameMonth = !month || String(record.date || "").slice(0, 7) === month;
+            const sameDestination = !destinationKey || String(item.destination || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("az-AZ") === destinationKey;
+            return sameMonth && sameDestination;
+        })
+    })).filter(record => record.reportAllocations.length)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
+    const totalBottles = records.reduce((sum, record) => sum + record.reportAllocations.reduce((total, item) => total + (Number(item.bottles) || 0), 0), 0);
     marayWaterCount.textContent = `${records.length} qaimə`;
-    marayWaterTotal.textContent = `${records.reduce((sum, record) => sum + (record.allocations || []).reduce((total, item) => total + (Number(item.bottles) || 0), 0), 0)} butulka`;
+    marayWaterTotal.textContent = `${totalBottles} butulka`;
     marayWaterRecordList.replaceChildren();
     if (!records.length) {
         const empty = document.createElement("li");
         empty.className = "maray-water-empty";
-        empty.textContent = "Hələ Məray Su təhvili qeyd edilməyib.";
+        empty.textContent = marayWaterRecords.length
+            ? "Seçilmiş ay və təhvil yeri üçün qeyd tapılmadı."
+            : "Hələ Məray Su təhvili qeyd edilməyib.";
         marayWaterRecordList.appendChild(empty);
         return;
     }
@@ -3983,7 +4009,7 @@ function renderMarayWaterRecords() {
         actions.className = "maray-water-record-actions";
         const quantity = document.createElement("span");
         quantity.className = "maray-water-record-quantity";
-        const bottleTotal = (record.allocations || []).reduce((sum, item) => sum + (Number(item.bottles) || 0), 0);
+        const bottleTotal = record.reportAllocations.reduce((sum, item) => sum + (Number(item.bottles) || 0), 0);
         quantity.textContent = `${bottleTotal} butulka`;
         const editButton = document.createElement("button");
         editButton.className = "maray-water-edit-button";
@@ -4004,7 +4030,7 @@ function renderMarayWaterRecords() {
 
         const allocationList = document.createElement("div");
         allocationList.className = "maray-water-record-allocations";
-        (record.allocations || []).forEach(allocation => {
+        record.reportAllocations.forEach(allocation => {
             const allocationLine = document.createElement("div");
             allocationLine.className = "maray-water-record-allocation";
             const place = document.createElement("span");
@@ -4267,6 +4293,13 @@ marayWaterCancelEditButton.addEventListener("click", () => {
 document.getElementById("maray-water-home").addEventListener("click", () => showView("home"));
 marayWaterAddAllocationButton.addEventListener("click", () => {
     if (marayWaterAllocationRows.querySelectorAll(".maray-water-allocation-row").length < 20) addMarayWaterAllocationRow({}, true);
+});
+marayWaterMonthFilter.addEventListener("input", renderMarayWaterRecords);
+marayWaterDestinationFilter.addEventListener("change", renderMarayWaterRecords);
+marayWaterFilterClear.addEventListener("click", () => {
+    marayWaterMonthFilter.value = "";
+    marayWaterDestinationFilter.value = "";
+    renderMarayWaterRecords();
 });
 resetMarayWaterAllocationRows();
 

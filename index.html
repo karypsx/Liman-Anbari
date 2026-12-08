@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#edf0f5">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-    <link rel="stylesheet" href="style.css?v=223">
+    <link rel="stylesheet" href="style.css?v=225">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -467,6 +467,12 @@
                 <h2>Məray Su</h2>
                 <p>Gələn suyu kimə və neçə butulka təhvil verdiyinizi qaimə kimi qeyd edin.</p>
             </div>
+            <div class="maray-water-report-filters" role="group" aria-label="Su təhvil hesabatı üçün süzgəclər">
+                <div class="maray-water-report-filter-heading"><span>SU HESABATI</span><strong>İstəsəniz ay və təhvil yeri seçin</strong></div>
+                <label class="maray-water-report-filter"><span>Ay</span><input id="maray-water-month-filter" type="month" aria-label="Hesabat ayı"></label>
+                <label class="maray-water-report-filter"><span>Təhvil yeri</span><select id="maray-water-destination-filter" aria-label="Təhvil yerinə görə süzgəc"><option value="">Bütün yerlər</option></select></label>
+                <button id="maray-water-filter-clear" class="maray-water-filter-clear" type="button">Hamısını göstər</button>
+            </div>
             <form id="maray-water-form" class="area-form maray-water-form">
                 <div class="area-form-grid">
                     <label class="area-field area-field-full">
@@ -493,7 +499,7 @@
                 <p id="maray-water-sync-note" class="area-sync-note" role="status" aria-live="polite">Excel bağlantısı qurulur.</p>
             </form>
             <div class="maray-water-summary">
-                <div><span>ÜMUMİ TƏHVİLLƏR</span><strong id="maray-water-count">0 qaimə</strong></div>
+                <div><span>UYĞUN QAİMƏLƏR</span><strong id="maray-water-count">0 qaimə</strong></div>
                 <output id="maray-water-total">0 butulka</output>
             </div>
             <ul id="maray-water-record-list" class="maray-water-record-list" aria-live="polite">
@@ -1058,10 +1064,12 @@
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=129"></script>
+    <script src="script.js?v=131"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>
+
+
 
 
 
