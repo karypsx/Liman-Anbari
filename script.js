@@ -1267,6 +1267,16 @@ const dashboardRecordCount = document.getElementById("dashboard-record-count");
 const dashboardQuantityTotal = document.getElementById("dashboard-quantity-total");
 const dashboardExpenseLabel = document.getElementById("dashboard-expense-label");
 const dashboardMonthlyExpense = document.getElementById("dashboard-monthly-expense");
+const dashboardStockValueCard = document.getElementById("dashboard-stock-value-card");
+const dashboardStockValueLabel = document.getElementById("dashboard-stock-value-label");
+const dashboardStockValue = document.getElementById("dashboard-stock-value");
+const dashboardStockValueStatus = document.getElementById("dashboard-stock-value-status");
+const dashboardStockValueRefreshButton = document.getElementById("dashboard-stock-value-refresh");
+const issueStockValueCard = document.getElementById("issue-stock-value-card");
+const issueStockValueLabel = document.getElementById("issue-stock-value-label");
+const issueStockValue = document.getElementById("issue-stock-value");
+const issueStockValueStatus = document.getElementById("issue-stock-value-status");
+let stockValueLoading = false;
 const monthlyReportOpenButton = document.getElementById("monthly-report-open");
 const monthlyReportMonthSelect = document.getElementById("monthly-report-month");
 const monthlyReportRefreshButton = document.getElementById("monthly-report-refresh");
@@ -1588,6 +1598,9 @@ function showView(view) {
     if (view === "area-measurement") {
         enqueueAreaCloudTask(synchronizeAreaMeasurementsOnStart);
     }
+    if (view === "home" && currentAuthUser?.uid === LIMAN_ADMIN_UID) {
+        void loadDashboardStockValue();
+    }
 }
 
 function initializeFirebaseAccount() {
@@ -1619,6 +1632,7 @@ function initializeFirebaseAccount() {
 
             stopWarehousePlanSubscription();
             currentAuthUser = null;
+            renderStockValueSummary(null);
             messageAuthPending = Boolean(user);
             resetMessageAccountState();
             if (user) setMessageDirectoryNotice("Hesab yoxlanılır…");
@@ -3187,6 +3201,8 @@ function normalizeIssueStockRows(payload) {
     if (payload.records.some(record => !record || typeof record.name !== "string")) {
         throw new Error("Apps Script-i yeniləyib yenidən yayımlayın; köhnə server anbar siyahısını qaytarmadı.");
     }
+    renderStockValueSummary(payload.stockValue || null,
+        payload.stockValue ? "" : "Dəyəri görmək üçün Apps Script-in yeni versiyasını yayımlayın.");
     const rows = payload.records.map(record => ({
         "Cədvəl sətri": Number(record.sheetRow),
         "Rəf": String(record.shelf || ""),
@@ -3199,6 +3215,139 @@ function normalizeIssueStockRows(payload) {
         throw new Error("Apps Script-i yeniləyib yayımlayın; anbar sətrinin nömrəsi alınmadı.");
     }
     return rows;
+}
+
+function formatStockValueCurrency(value) {
+    return new Intl.NumberFormat("az-AZ", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(Number(value)) + " ₼";
+}
+
+function renderStockValueSummary(summary, errorMessage = "") {
+    const isAdmin = currentAuthUser?.uid === LIMAN_ADMIN_UID;
+    if (dashboardStockValueCard) dashboardStockValueCard.hidden = !isAdmin;
+    if (issueStockValueCard) issueStockValueCard.hidden = !isAdmin;
+    if (!isAdmin) {
+        if (dashboardStockValueLabel) dashboardStockValueLabel.textContent = "ANBARDA QALAN MALIN DƏYƏRİ";
+        if (dashboardStockValue) dashboardStockValue.textContent = "—";
+        if (dashboardStockValueStatus) dashboardStockValueStatus.textContent = "";
+        if (issueStockValueLabel) issueStockValueLabel.textContent = "ANBARDA QALAN MALIN DƏYƏRİ";
+        if (issueStockValue) issueStockValue.textContent = "—";
+        if (issueStockValueStatus) issueStockValueStatus.textContent = "";
+        renderStockValueDiagnostics(null);
+        [dashboardStockValueCard, issueStockValueCard].forEach(card => card?.classList.remove("is-incomplete"));
+        return;
+    }
+
+    const complete = Boolean(summary?.complete
+        && summary.totalValue !== null && summary.totalValue !== undefined
+        && Number.isFinite(Number(summary.totalValue)));
+    const hasPartialValue = Boolean(summary
+        && summary.partialValue !== null && summary.partialValue !== undefined
+        && Number.isFinite(Number(summary.partialValue)));
+    const valueText = complete
+        ? formatStockValueCurrency(summary.totalValue)
+        : hasPartialValue ? formatStockValueCurrency(summary.partialValue) : "—";
+    const labelText = complete
+        ? "ANBARDA QALAN MALIN DƏYƏRİ"
+        : summary ? "MƏLUM ALIŞLARA GÖRƏ QİSMƏN DƏYƏR" : "ANBARDA QALAN MALIN DƏYƏRİ";
+    const statusText = complete
+        ? (summary.message || "Alış və təhvil qeydlərinə əsasən FIFO ilə hesablanıb.")
+        : summary
+            ? "Qismən cəmdir: məlum FIFO alışlarından qiymətləndirilən " + Number(summary.valuedProductCount || 0)
+                + " mal qrupu; alış qiyməti məlum olmayan " + Number(summary.unpricedProductCount || 0)
+                + " mal qrupu. " + (summary.message || "")
+            : (errorMessage || "Anbar dəyərini hesablamaq olmadı.");
+    if (dashboardStockValueLabel) dashboardStockValueLabel.textContent = labelText;
+    if (dashboardStockValue) dashboardStockValue.textContent = valueText;
+    if (dashboardStockValueStatus) dashboardStockValueStatus.textContent = statusText;
+    if (issueStockValueLabel) issueStockValueLabel.textContent = labelText;
+    if (issueStockValue) issueStockValue.textContent = valueText;
+    if (issueStockValueStatus) issueStockValueStatus.textContent = statusText;
+    renderStockValueDiagnostics(summary);
+    [dashboardStockValueCard, issueStockValueCard].forEach(card => {
+        if (card) card.classList.toggle("is-incomplete", !complete);
+    });
+}
+
+function renderStockValueDiagnostics(summary) {
+    const diagnostics = summary?.diagnostics || {};
+    const mismatches = Array.isArray(diagnostics.mismatchItems) ? diagnostics.mismatchItems : [];
+    const invalidRows = Array.isArray(diagnostics.invalidRows) ? diagnostics.invalidRows : [];
+    document.querySelectorAll(".stock-value-diagnostics").forEach(details => {
+        const mismatchList = details.querySelector("[data-stock-value-mismatches]");
+        const invalidList = details.querySelector("[data-stock-value-invalid-rows]");
+        const summaryLabel = details.querySelector("summary");
+        if (mismatchList) mismatchList.replaceChildren();
+        if (invalidList) invalidList.replaceChildren();
+        details.hidden = Boolean(summary?.complete) || (!mismatches.length && !invalidRows.length);
+        if (summaryLabel) {
+            summaryLabel.textContent = "Problemli mallar: " + mismatches.length
+                + " · Natamam sətirlər: " + invalidRows.length + " — siyahını aç";
+        }
+        if (mismatchList) mismatches.forEach(item => {
+            const row = document.createElement("li");
+            const label = item.name && item.code ? item.name + " [" + item.code + "]"
+                : (item.name || item.code || "Adsız mal");
+            const difference = Number(item.difference || 0);
+            const signedDifference = difference > 0
+                ? "+" + formatIssueQuantity(difference)
+                : formatIssueQuantity(difference);
+            let text = label + " · cədvəldə " + formatIssueQuantity(item.quantity)
+                + " · tarixçədə " + formatIssueQuantity(item.historyQuantity)
+                + " · fərq " + signedDifference;
+            if (Number(item.unmatchedIssueQuantity || 0) > 0) {
+                text += " · alış tarixçəsi çatmayan təhvil "
+                    + formatIssueQuantity(item.unmatchedIssueQuantity);
+            }
+            const refs = (caption, sheetName, rows, count) => {
+                if (!Number(count || 0)) return "";
+                const rowText = (Array.isArray(rows) ? rows : []).map(String).join(", ");
+                const extraCount = Math.max(0, Number(count || 0) - (Array.isArray(rows) ? rows.length : 0));
+                return " · " + caption + " " + sheetName + " sətir " + (rowText || "tapılmadı")
+                    + (extraCount ? " və daha " + extraCount : "");
+            };
+            text += refs("anbar:", "Anbar Qalığı", item.stockRows, item.stockRowCount);
+            text += refs("alış:", "Mal Girişi", item.purchaseRows, item.purchaseRowCount);
+            text += refs("təhvil:", "Paylanma Jurnalı", item.issueRows, item.issueRowCount);
+            if (Array.isArray(item.shortIssueRows) && item.shortIssueRows.length) {
+                const shortRows = item.shortIssueRows.slice(0, 3).map(entry =>
+                    (entry.sheet || "Paylanma Jurnalı") + " sətir " + entry.row
+                    + " (" + formatIssueQuantity(entry.unmatched) + ")"
+                );
+                const extraShortCount = item.shortIssueRows.length - shortRows.length;
+                text += " · alışsız təhvil: " + shortRows.join(", ")
+                    + (extraShortCount ? " və daha " + extraShortCount : "");
+            }
+            row.textContent = text;
+            mismatchList.appendChild(row);
+        });
+        if (invalidList) invalidRows.forEach(item => {
+            const row = document.createElement("li");
+            const product = item.product ? " · " + item.product : "";
+            const missing = Array.isArray(item.missing) ? item.missing.join(", ") : "məlumat";
+            row.textContent = (item.sheet || "Cədvəl") + " · sətir " + item.row
+                + product + " — çatışmır: " + missing;
+            invalidList.appendChild(row);
+        });
+    });
+}
+
+async function loadDashboardStockValue() {
+    if (currentAuthUser?.uid !== LIMAN_ADMIN_UID || stockValueLoading) return;
+    stockValueLoading = true;
+    if (dashboardStockValueRefreshButton) dashboardStockValueRefreshButton.disabled = true;
+    try {
+        const payload = await requestIssueGoodsApi("stock-value");
+        renderStockValueSummary(payload.stockValue || null,
+            payload.stockValue ? "" : "Anbar dəyəri serverdən alınmadı.");
+    } catch (error) {
+        renderStockValueSummary(null, error.message || "Anbar dəyərini yeniləmək olmadı.");
+    } finally {
+        stockValueLoading = false;
+        if (dashboardStockValueRefreshButton) dashboardStockValueRefreshButton.disabled = false;
+    }
 }
 
 async function requestIssueGoodsApi(mode, extra = {}) {
@@ -4793,6 +4942,7 @@ metersList.addEventListener("click", event => {
 issueGoodsBackButton.addEventListener("click", () => showView(issueReturnView));
 issueGoodsSearchInput.addEventListener("input", renderIssueGoodsList);
 issueGoodsRefreshButton.addEventListener("click", () => void loadIssueGoodsInventory());
+dashboardStockValueRefreshButton?.addEventListener("click", () => void loadDashboardStockValue());
 issueGoodsForm.addEventListener("submit", submitIssueGoods);
 issueGoodsCancelButton.addEventListener("click", () => issueGoodsDialog.close());
 issueGoodsDialogCloseButton.addEventListener("click", () => issueGoodsDialog.close());
@@ -6643,6 +6793,9 @@ setInterval(renderMonthlyExpense, 60 * 1000);
 document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
         updateDashboardDate();
+        if (document.body.classList.contains("home-screen") && currentAuthUser?.uid === LIMAN_ADMIN_UID) {
+            void loadDashboardStockValue();
+        }
         if (!areaMeasurementView.hidden) {
             enqueueAreaCloudTask(synchronizeAreaMeasurementsOnStart);
         }

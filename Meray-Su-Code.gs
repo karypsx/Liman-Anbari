@@ -25,7 +25,22 @@ function doGet(e) {
   try {
     const uid = requireApprovedUser_(parameters.idToken || "");
     if (parameters.mode === "inventory") {
-      return output_({ ok: true, records: readIssueStock_(SpreadsheetApp.openById(SPREADSHEET_ID)) }, callback);
+      const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+      const response = { ok: true, records: readIssueStock_(spreadsheet) };
+      if (uid === LIMAN_ADMIN_UID) {
+        try {
+          response.stockValue = calculateCurrentStockValue_(spreadsheet, response.records);
+        } catch (error) {
+          response.stockValue = { complete: false, totalValue: null, message: safeErrorMessage_(error), items: [] };
+        }
+      }
+      return output_(response, callback);
+    }
+    if (parameters.mode === "stock-value") {
+      requireIssueAdministrator_(uid);
+      const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+      const records = readIssueStock_(spreadsheet);
+      return output_({ ok: true, stockValue: calculateCurrentStockValue_(spreadsheet, records) }, callback);
     }
     if (parameters.mode === "signatures") {
       return output_({ ok: true, signatures: readIssueSignaturesForMonth_(SpreadsheetApp.openById(SPREADSHEET_ID), parameters.month) }, callback);
@@ -504,17 +519,419 @@ function readIssueStock_(spreadsheet) {
   const lastRow = layout.sheet.getLastRow();
   if (lastRow <= layout.headerRow) return [];
   const width = Math.max(layout.sheet.getLastColumn(), layout.nameColumn, layout.quantityColumn, layout.shelfColumn);
-  const rows = layout.sheet.getRange(layout.headerRow + 1, 1, lastRow - layout.headerRow, width).getDisplayValues();
+  const range = layout.sheet.getRange(layout.headerRow + 1, 1, lastRow - layout.headerRow, width);
+  const rows = range.getDisplayValues();
+  const values = range.getValues();
   return rows.map(function (row, index) {
+    const rawQuantity = values[index][layout.quantityColumn - 1];
     return {
       sheetRow: layout.headerRow + index + 1,
       code: layout.codeColumn ? String(row[layout.codeColumn - 1] || "").trim() : "",
       name: String(row[layout.nameColumn - 1] || "").trim(),
       shelf: String(row[layout.shelfColumn - 1] || "").trim(),
       quantity: String(row[layout.quantityColumn - 1] || "0").trim(),
+      quantityValue: rawQuantity === "" || rawQuantity === null ? 0 : parseIssueNumber_(rawQuantity),
       unit: layout.unitColumn ? String(row[layout.unitColumn - 1] || "").trim() : ""
     };
   }).filter(function (record) { return record.name; });
+}
+
+function calculateCurrentStockValue_(spreadsheet, stockRecords) {
+  const purchases = readStockValuePurchases_(getPurchaseLedgerLayout_(spreadsheet));
+  const issues = readStockValueIssues_(getStockValueJournalLayout_(spreadsheet));
+  const invalidRows = purchases.invalidRows + issues.invalidRows;
+  const invalidDetails = purchases.invalidDetails.concat(issues.invalidDetails);
+  const allRecords = stockRecords.concat(purchases.records, issues.records);
+  const codesByName = new Map();
+
+  allRecords.forEach(function (record) {
+    const nameKey = normalizeIssueText_(record.name);
+    const codeKey = normalizeIssueText_(record.code);
+    if (!nameKey || !codeKey) return;
+    if (!codesByName.has(nameKey)) codesByName.set(nameKey, new Set());
+    codesByName.get(nameKey).add(codeKey);
+  });
+
+  function identityFor_(record) {
+    const codeKey = normalizeIssueText_(record.code);
+    if (codeKey) return "code:" + codeKey;
+    const nameKey = normalizeIssueText_(record.name);
+    const matchingCodes = codesByName.get(nameKey);
+    if (matchingCodes && matchingCodes.size === 1) return "code:" + Array.from(matchingCodes)[0];
+    return nameKey ? "name:" + nameKey : "";
+  }
+
+  const actualByKey = new Map();
+  stockRecords.forEach(function (record) {
+    const key = identityFor_(record);
+    if (!key) return;
+    const quantity = parseIssueNumber_(record.quantityValue == null ? record.quantity : record.quantityValue);
+    if (!Number.isFinite(quantity) || quantity < 0) return;
+    if (!actualByKey.has(key)) {
+      actualByKey.set(key, { code: record.code || "", name: record.name || "", quantity: 0, stockRows: [] });
+    }
+    const item = actualByKey.get(key);
+    item.quantity += quantity;
+    if (record.sheetRow) item.stockRows.push(record.sheetRow);
+    if (!item.code && record.code) item.code = record.code;
+    if (!item.name && record.name) item.name = record.name;
+  });
+
+  const eventsByKey = new Map();
+  function addEvent_(record, kind) {
+    const key = identityFor_(record);
+    if (!key) return;
+    if (!eventsByKey.has(key)) eventsByKey.set(key, []);
+    eventsByKey.get(key).push({
+      kind: kind,
+      date: record.date.getTime(),
+      row: record.row,
+      sheet: record.sheet || (kind === "purchase" ? "Mal Girişi" : "Paylanma Jurnalı"),
+      quantity: record.quantity,
+      unitPrice: record.unitPrice,
+      code: record.code || "",
+      name: record.name || ""
+    });
+  }
+  purchases.records.forEach(function (record) { addEvent_(record, "purchase"); });
+  issues.records.forEach(function (record) { addEvent_(record, "issue"); });
+
+  const allKeys = new Set(Array.from(actualByKey.keys()).concat(Array.from(eventsByKey.keys())));
+  const items = [];
+  let totalValue = 0;
+  let partialValue = 0;
+  let unresolvedItems = 0;
+  let totalQuantity = 0;
+  let valuedProductCount = 0;
+  let unpricedProductCount = 0;
+  let valuedQuantity = 0;
+  let unpricedQuantity = 0;
+  const mismatchItems = [];
+
+  allKeys.forEach(function (key) {
+    const actual = actualByKey.get(key) || { code: "", name: "", quantity: 0, stockRows: [] };
+    const events = (eventsByKey.get(key) || []).slice().sort(function (a, b) {
+      return a.date - b.date
+        || (a.kind === b.kind ? a.row - b.row : a.kind === "purchase" ? -1 : 1);
+    });
+    const lots = [];
+    let missingIssueQuantity = 0;
+    const shortIssueRows = [];
+    events.forEach(function (event) {
+      if (event.kind === "purchase") {
+        lots.push({ quantity: event.quantity, unitPrice: event.unitPrice });
+        return;
+      }
+      let remainingIssue = event.quantity;
+      for (let index = 0; index < lots.length && remainingIssue > 0.0000001; index++) {
+        const taken = Math.min(lots[index].quantity, remainingIssue);
+        lots[index].quantity -= taken;
+        remainingIssue -= taken;
+      }
+      if (remainingIssue > 0.0000001) {
+        missingIssueQuantity += remainingIssue;
+        shortIssueRows.push({ sheet: event.sheet, row: event.row, quantity: event.quantity, unmatched: remainingIssue });
+      }
+      while (lots.length && lots[0].quantity <= 0.0000001) lots.shift();
+    });
+
+    const calculatedQuantity = lots.reduce(function (sum, lot) { return sum + lot.quantity; }, 0);
+    const itemValue = lots.reduce(function (sum, lot) { return sum + lot.quantity * lot.unitPrice; }, 0);
+    // Cari qalıq tarixçə ilə fərqlənirsə, məlum FIFO partiyalarını cari miqdarla məhdudlaşdırırıq.
+    // Tarixçədə alış qiyməti olmayan artıq qalıq məbləğə daxil edilmir.
+    const valuedLots = lots.map(function (lot) {
+      return { quantity: lot.quantity, unitPrice: lot.unitPrice };
+    });
+    let unrecordedOutflow = Math.max(0, calculatedQuantity - actual.quantity);
+    for (let index = 0; index < valuedLots.length && unrecordedOutflow > 0.0000001; index++) {
+      const removed = Math.min(valuedLots[index].quantity, unrecordedOutflow);
+      valuedLots[index].quantity -= removed;
+      unrecordedOutflow -= removed;
+    }
+    while (valuedLots.length && valuedLots[0].quantity <= 0.0000001) valuedLots.shift();
+    const knownQuantity = valuedLots.reduce(function (sum, lot) { return sum + lot.quantity; }, 0);
+    const knownValue = valuedLots.reduce(function (sum, lot) { return sum + lot.quantity * lot.unitPrice; }, 0);
+    const unknownQuantity = Math.max(0, actual.quantity - knownQuantity);
+    partialValue += knownValue;
+    valuedQuantity += knownQuantity;
+    unpricedQuantity += unknownQuantity;
+    if (knownQuantity > 0.0000001) valuedProductCount += 1;
+    if (unknownQuantity > 0.0000001) unpricedProductCount += 1;
+    const reconciled = missingIssueQuantity <= 0.0001
+      && Math.abs(calculatedQuantity - actual.quantity) <= 0.0001;
+    if (actual.quantity > 0) totalQuantity += actual.quantity;
+    if (reconciled) totalValue += itemValue;
+    else if (actual.quantity > 0 || calculatedQuantity > 0 || missingIssueQuantity > 0) unresolvedItems += 1;
+
+    const firstEvent = events.find(function (event) { return event.code || event.name; }) || {};
+    const item = {
+      code: actual.code || firstEvent.code || "",
+      name: actual.name || firstEvent.name || "",
+      quantity: Math.round(actual.quantity * 1000) / 1000,
+      historyQuantity: Math.round(calculatedQuantity * 1000) / 1000,
+      difference: Math.round((actual.quantity - calculatedQuantity) * 1000) / 1000,
+      unmatchedIssueQuantity: Math.round(missingIssueQuantity * 1000) / 1000,
+      knownQuantity: Math.round(knownQuantity * 1000) / 1000,
+      knownValue: Math.round(knownValue * 100) / 100,
+      unpricedQuantity: Math.round(unknownQuantity * 1000) / 1000,
+      shortIssueRows: shortIssueRows,
+      stockRows: actual.stockRows.slice(0, 5),
+      stockRowCount: actual.stockRows.length,
+      purchaseRows: events.filter(function (event) { return event.kind === "purchase"; }).slice(0, 5).map(function (event) { return event.row; }),
+      purchaseRowCount: events.filter(function (event) { return event.kind === "purchase"; }).length,
+      issueRows: events.filter(function (event) { return event.kind === "issue"; }).slice(0, 5).map(function (event) { return event.row; }),
+      issueRowCount: events.filter(function (event) { return event.kind === "issue"; }).length,
+      value: reconciled ? Math.round(itemValue * 100) / 100 : null,
+      complete: reconciled
+    };
+    items.push(item);
+    if (!reconciled && (actual.quantity > 0 || calculatedQuantity > 0 || missingIssueQuantity > 0)) {
+      mismatchItems.push(item);
+    }
+  });
+
+  const complete = invalidRows === 0 && unresolvedItems === 0;
+  let message = "FIFO ilə alış qiymətlərinə əsasən hesablanıb.";
+  if (invalidRows > 0 || unresolvedItems > 0) {
+    message = "Dəqiq cəm hesablana bilmədi: " + unresolvedItems
+      + " mal üzrə tarixçə və cari qalıq uyğun deyil. Mal Girişi və Paylanma Jurnalındakı kod, tarix, miqdar və alış qiymətlərini yoxlayın.";
+    if (invalidRows > 0) message += " " + invalidRows + " tarixçə sətrində məlumat çatışmır.";
+  }
+  mismatchItems.sort(function (a, b) {
+    return Math.abs(b.difference) - Math.abs(a.difference)
+      || String(a.name || a.code).localeCompare(String(b.name || b.code));
+  });
+
+  return {
+    complete: complete,
+    totalValue: complete ? Math.round(totalValue * 100) / 100 : null,
+    partialValue: Math.round(partialValue * 100) / 100,
+    totalQuantity: Math.round(totalQuantity * 1000) / 1000,
+    valuedQuantity: Math.round(valuedQuantity * 1000) / 1000,
+    unpricedQuantity: Math.round(unpricedQuantity * 1000) / 1000,
+    valuedProductCount: valuedProductCount,
+    unpricedProductCount: unpricedProductCount,
+    itemCount: actualByKey.size,
+    unresolvedItems: unresolvedItems,
+    message: message,
+    items: items,
+    diagnostics: {
+      invalidRows: invalidDetails,
+      mismatchItems: mismatchItems
+    }
+  };
+}
+
+function getPurchaseLedgerLayout_(spreadsheet) {
+  const preferredName = normalizeIssueText_("Mal Girişi");
+  const candidates = spreadsheet.getSheets().filter(function (sheet) {
+    const name = normalizeIssueText_(sheet.getName());
+    return name !== normalizeIssueText_(ISSUE_STOCK_SHEET_NAME)
+      && name !== normalizeIssueText_(ISSUE_JOURNAL_SHEET_NAME)
+      && name !== normalizeIssueText_("Paylama Jurnalı");
+  }).sort(function (a, b) {
+    return Number(normalizeIssueText_(b.getName()) === preferredName)
+      - Number(normalizeIssueText_(a.getName()) === preferredName);
+  });
+
+  for (let index = 0; index < candidates.length; index++) {
+    const sheet = candidates[index];
+    const headerRow = findIssueHeaderRow_(sheet, function (headers) {
+      const hasIdentity = hasIssueHeader_(headers, ["malin adi ve tesviri", "malin adi", "mal adi", "mehsulun adi", "mehsul adi", "mehsul", "product", "item"])
+        || hasIssueHeader_(headers, ["malin kodu", "mal kodu", "kod", "code"]);
+      const hasPrice = findStockValueUnitPriceColumn_(headers) > 0
+        || hasIssueHeader_(headers, ["toplam mebleg", "umumi mebleg", "mebleg", "amount", "xerc"]);
+      return hasIssueHeader_(headers, ["tarix", "date"])
+        && hasIssueHeader_(headers, ["miqdar", "say", "quantity", "qty"])
+        && hasIdentity && hasPrice;
+    });
+    if (!headerRow) continue;
+
+    const headers = getIssueHeaders_(sheet, headerRow);
+    return {
+      sheet: sheet,
+      headerRow: headerRow,
+      dateColumn: findIssueHeader_(headers, ["tarix", "date"]),
+      codeColumn: findIssueHeader_(headers, ["malin kodu", "mal kodu", "kod", "code"]),
+      nameColumn: findIssueHeader_(headers, ["malin adi ve tesviri", "malin adi", "mal adi", "mehsulun adi", "mehsul adi", "mehsul", "product", "item"]),
+      quantityColumn: findIssueHeader_(headers, ["miqdar", "say", "quantity", "qty"]),
+      unitPriceColumn: findStockValueUnitPriceColumn_(headers),
+      amountColumn: findIssueHeader_(headers, ["toplam mebleg", "umumi mebleg", "mebleg", "amount", "xerc"])
+    };
+  }
+  throw new Error("Mal Girişi vərəqində tarix, mal kodu/adı, miqdar və alış qiyməti başlıqları tapılmadı.");
+}
+
+function findStockValueUnitPriceColumn_(headers) {
+  const explicit = findIssueHeader_(headers, [
+    "vahid alis qiymeti", "alis vahid qiymeti", "vahid qiymeti",
+    "alis qiymeti", "bir vahid qiymet", "unit price"
+  ]);
+  if (explicit > 0) return explicit;
+  const index = headers.findIndex(function (header) {
+    return (header.indexOf("qiymet") >= 0 || header === "price")
+      && header.indexOf("umumi") < 0
+      && header.indexOf("toplam") < 0
+      && header.indexOf("cem") < 0
+      && header.indexOf("mebleg") < 0
+      && header.indexOf("amount") < 0;
+  });
+  return index < 0 ? 0 : index + 1;
+}
+
+function readStockValuePurchases_(layout) {
+  const lastRow = layout.sheet.getLastRow();
+  if (lastRow <= layout.headerRow) return { records: [], invalidRows: 0, invalidDetails: [] };
+  const width = Math.max(layout.sheet.getLastColumn(), layout.dateColumn, layout.quantityColumn,
+    layout.unitPriceColumn, layout.amountColumn, layout.codeColumn, layout.nameColumn);
+  const range = layout.sheet.getRange(layout.headerRow + 1, 1, lastRow - layout.headerRow, width);
+  const values = range.getValues();
+  const displays = range.getDisplayValues();
+  const records = [];
+  let invalidRows = 0;
+  const invalidDetails = [];
+
+  values.forEach(function (row, index) {
+    const display = displays[index];
+    const code = layout.codeColumn ? String(display[layout.codeColumn - 1] || "").trim() : "";
+    const name = layout.nameColumn ? String(display[layout.nameColumn - 1] || "").trim() : "";
+    const date = parseStockValueDate_(row[layout.dateColumn - 1], display[layout.dateColumn - 1]);
+    const quantity = parseIssueNumber_(row[layout.quantityColumn - 1]);
+    let unitPrice = layout.unitPriceColumn ? parseIssueNumber_(row[layout.unitPriceColumn - 1]) : NaN;
+    const totalAmount = layout.amountColumn ? parseIssueNumber_(row[layout.amountColumn - 1]) : NaN;
+    const sourceHasData = [
+      display[layout.dateColumn - 1],
+      row[layout.quantityColumn - 1]
+    ].some(hasStockValue_) || (layout.unitPriceColumn && layout.amountColumn
+      && hasStockValue_(row[layout.unitPriceColumn - 1])
+      && hasStockValue_(row[layout.amountColumn - 1]));
+    if (!code && !name) {
+      if (sourceHasData) {
+        invalidRows += 1;
+        invalidDetails.push({
+          sheet: layout.sheet.getName(),
+          row: layout.headerRow + index + 1,
+          product: "",
+          missing: ["Malın adı və ya kodu"]
+        });
+      }
+      return;
+    }
+    if (!Number.isFinite(unitPrice) && Number.isFinite(totalAmount) && Number.isFinite(quantity) && quantity > 0) {
+      unitPrice = totalAmount / quantity;
+    }
+    const missing = [];
+    if (!date) missing.push("Tarix");
+    if (!Number.isFinite(quantity) || quantity <= 0) missing.push("Miqdar");
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) missing.push("Vahid alış qiyməti və ya məbləğ");
+    if (missing.length) {
+      invalidRows += 1;
+      invalidDetails.push({
+        sheet: layout.sheet.getName(),
+        row: layout.headerRow + index + 1,
+        product: name || code,
+        missing: missing
+      });
+      return;
+    }
+    records.push({
+      date: date,
+      sheet: layout.sheet.getName(),
+      row: layout.headerRow + index + 1,
+      code: code,
+      name: name,
+      quantity: quantity,
+      unitPrice: unitPrice
+    });
+  });
+  return { records: records, invalidRows: invalidRows, invalidDetails: invalidDetails };
+}
+
+function hasStockValue_(value) {
+  return value !== null && value !== undefined && String(value).trim() !== "";
+}
+
+function getStockValueJournalLayout_(spreadsheet) {
+  const sheet = spreadsheet.getSheetByName(ISSUE_JOURNAL_SHEET_NAME) || spreadsheet.getSheetByName("Paylama Jurnalı");
+  if (!sheet) throw new Error("Paylanma Jurnalı vərəqi tapılmadı.");
+  const headerRow = findIssueHeaderRow_(sheet, function (headers) {
+    return hasIssueHeader_(headers, ["tarix"])
+      && hasIssueHeader_(headers, ["malin adi"])
+      && hasIssueHeader_(headers, ["verilen miqdar"]);
+  });
+  if (!headerRow) throw new Error("Paylanma Jurnalında tarix, mal adı və verilən miqdar başlıqları tapılmadı.");
+  const headers = getIssueHeaders_(sheet, headerRow);
+  return {
+    sheet: sheet,
+    headerRow: headerRow,
+    dateColumn: findIssueHeader_(headers, ["tarix"]),
+    codeColumn: findIssueHeader_(headers, ["malin kodu", "mal kodu", "kod"]),
+    nameColumn: findIssueHeader_(headers, ["malin adi"]),
+    quantityColumn: findIssueHeader_(headers, ["verilen miqdar"])
+  };
+}
+
+function readStockValueIssues_(layout) {
+  const lastRow = layout.sheet.getLastRow();
+  if (lastRow <= layout.headerRow) return { records: [], invalidRows: 0, invalidDetails: [] };
+  const width = Math.max(layout.sheet.getLastColumn(), layout.dateColumn, layout.codeColumn,
+    layout.nameColumn, layout.quantityColumn);
+  const range = layout.sheet.getRange(layout.headerRow + 1, 1, lastRow - layout.headerRow, width);
+  const values = range.getValues();
+  const displays = range.getDisplayValues();
+  const records = [];
+  let invalidRows = 0;
+  const invalidDetails = [];
+
+  values.forEach(function (row, index) {
+    const display = displays[index];
+    const code = layout.codeColumn ? String(display[layout.codeColumn - 1] || "").trim() : "";
+    const name = String(display[layout.nameColumn - 1] || "").trim();
+    const date = parseStockValueDate_(row[layout.dateColumn - 1], display[layout.dateColumn - 1]);
+    const quantity = parseIssueNumber_(row[layout.quantityColumn - 1]);
+    const missing = [];
+    if (!code && !name) missing.push("Malın adı və ya kodu");
+    if (!date) missing.push("Tarix");
+    if (!Number.isFinite(quantity) || quantity <= 0) missing.push("Verilən miqdar");
+    if (!code && !name && !hasStockValue_(display[layout.dateColumn - 1])
+        && !hasStockValue_(row[layout.quantityColumn - 1])) return;
+    if (missing.length) {
+      invalidRows += 1;
+      invalidDetails.push({
+        sheet: layout.sheet.getName(),
+        row: layout.headerRow + index + 1,
+        product: name || code,
+        missing: missing
+      });
+      return;
+    }
+    records.push({
+      date: date,
+      sheet: layout.sheet.getName(),
+      row: layout.headerRow + index + 1,
+      code: code,
+      name: name,
+      quantity: quantity
+    });
+  });
+  return { records: records, invalidRows: invalidRows, invalidDetails: invalidDetails };
+}
+
+function parseStockValueDate_(value, displayValue) {
+  if (value instanceof Date && !isNaN(value.getTime())) return value;
+  const text = String(displayValue || value || "").trim();
+  let match = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (match) {
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0);
+    return isNaN(date.getTime()) ? null : date;
+  }
+  match = text.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})/);
+  if (match) {
+    const date = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]), 12, 0, 0);
+    return isNaN(date.getTime()) ? null : date;
+  }
+  const parsed = new Date(text);
+  return isNaN(parsed.getTime()) ? null : parsed;
 }
 
 function readIssueSignaturesForMonth_(spreadsheet, monthKey) {

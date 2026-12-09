@@ -4686,6 +4686,128 @@ body.home-screen button.dashboard-map-button:focus-visible svg { outline: 2px so
     margin: 2px 0 2px 4px;
 }
 .home-screen .home-quick-tools .dashboard-map-button { display: inline-flex; }
+
+/* Cari anbarda qalan malın alış dəyəri */
+.dashboard-stock-value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin-top: 9px;
+    padding: 12px;
+    border: 1px solid rgba(86, 185, 126, .18);
+    border-radius: 14px;
+    color: #eaf4ed;
+    background: linear-gradient(105deg, rgba(57, 201, 130, .12), rgba(57, 201, 130, .035));
+}
+.dashboard-stock-value[hidden],
+.issue-stock-value-card[hidden] { display: none !important; }
+.dashboard-stock-value-icon {
+    display: grid;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border-radius: 10px;
+    color: #92e5ad;
+    background: rgba(57, 201, 130, .14);
+    font-size: 18px;
+}
+.dashboard-stock-value-copy { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.dashboard-stock-value-copy > span { color: #9bac9f; font-size: 8px; font-weight: 800; letter-spacing: .7px; }
+.dashboard-stock-value-copy > strong { color: #b9f0cf; font-size: 18px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dashboard-stock-value-copy > small { color: #8fa399; font-size: 9px; line-height: 1.4; }
+.dashboard-stock-value > button {
+    display: grid;
+    flex: none;
+    width: 31px;
+    height: 31px;
+    place-items: center;
+    border: 1px solid rgba(106,153,128,.22);
+    border-radius: 10px;
+    color: #a7dbb7;
+    background: rgba(255,255,255,.06);
+    font: inherit;
+    font-size: 17px;
+    cursor: pointer;
+}
+.dashboard-stock-value > button:hover,
+.dashboard-stock-value > button:focus-visible { background: rgba(57,201,130,.16); outline: 2px solid rgba(57,201,130,.22); }
+.dashboard-stock-value > button:disabled { opacity: .55; cursor: wait; }
+.dashboard-stock-value.is-incomplete .dashboard-stock-value-copy > strong { color: #a66b22; font-size: 17px; }
+.issue-stock-value-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 15px;
+    padding: 15px 17px;
+    border: 1px solid rgba(78, 189, 125, .2);
+    border-radius: 17px;
+    color: #edf5ef;
+    background: linear-gradient(115deg, rgba(36, 83, 56, .12), rgba(255,255,255,.88));
+    box-shadow: 0 10px 24px rgba(31, 51, 88, .05);
+}
+.issue-stock-value-heading { display: flex; align-items: center; gap: 8px; color: #4c9b6b; }
+.issue-stock-value-heading > span { font-size: 16px; }
+.issue-stock-value-heading > small { font-size: 8px; font-weight: 820; letter-spacing: .8px; }
+.issue-stock-value-card > strong { grid-column: 1; color: #1f7545; font-size: clamp(20px, 4vw, 25px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.issue-stock-value-card > p { grid-column: 1 / -1; margin: 0; color: #718099; font-size: 9px; line-height: 1.45; }
+.issue-stock-value-card.is-incomplete > strong { color: #a66b22; font-size: clamp(20px, 4vw, 25px); }
+.stock-value-diagnostics { flex: 0 0 100%; min-width: 0; box-sizing: border-box; margin-top: 2px; }
+.issue-stock-value-card > .stock-value-diagnostics { grid-column: 1 / -1; }
+.stock-value-diagnostics[hidden] { display: none !important; }
+.stock-value-diagnostics > summary {
+    width: fit-content;
+    color: #4268dc;
+    font-size: 10px;
+    font-weight: 750;
+    cursor: pointer;
+}
+.stock-value-diagnostics > summary:hover { text-decoration: underline; }
+.stock-value-diagnostics-content { display: grid; gap: 10px; margin-top: 9px; }
+.stock-value-diagnostics-content section { min-width: 0; }
+.stock-value-diagnostics-content h3 { margin: 0 0 5px; color: #40536e; font-size: 9px; font-weight: 800; }
+.stock-value-diagnostics-content ul {
+    display: grid;
+    gap: 4px;
+    max-height: 190px;
+    overflow: auto;
+    margin: 0;
+    padding: 0 5px 0 17px;
+    color: #63738b;
+    font-size: 9px;
+    line-height: 1.45;
+}
+.stock-value-diagnostics-content li { padding-right: 5px; overflow-wrap: anywhere; }
+body:not(.english-practice-screen) .dashboard-stock-value {
+    border-color: #deeadf;
+    color: #253956;
+    background: linear-gradient(105deg, #edf8f0, #f9fbff);
+}
+body:not(.english-practice-screen) .dashboard-stock-value-icon { color: #2b8b52; background: #dff4e6; }
+body:not(.english-practice-screen) .dashboard-stock-value-copy > span,
+body:not(.english-practice-screen) .dashboard-stock-value-copy > small { color: #718099; }
+body:not(.english-practice-screen) .dashboard-stock-value-copy > strong { color: #236c42; }
+body:not(.english-practice-screen) .dashboard-stock-value > button { border-color: #dfe6f0; color: #4268dc; background: #fff; }
+body:not(.english-practice-screen) .dashboard-stock-value > button:hover,
+body:not(.english-practice-screen) .dashboard-stock-value > button:focus-visible { background: #edf2ff; }
+body:not(.english-practice-screen) .issue-stock-value-card { border-color: #dfebdf; color: #253956; background: linear-gradient(115deg, #eef8f0, #fff); }
+body:not(.english-practice-screen) .issue-stock-value-heading { color: #328351; }
+body:not(.english-practice-screen) .issue-stock-value-card > strong { color: #236c42; }
+body:not(.english-practice-screen) .issue-stock-value-card > p { color: #718099; }
+body:not(.english-practice-screen) .stock-value-diagnostics > summary { color: #4268dc; }
+body:not(.english-practice-screen) .stock-value-diagnostics-content h3 { color: #40536e; }
+body:not(.english-practice-screen) .stock-value-diagnostics-content ul { color: #63738b; }
+body:not(.english-practice-screen) .dashboard-stock-value.is-incomplete .dashboard-stock-value-copy > strong,
+body:not(.english-practice-screen) .issue-stock-value-card.is-incomplete > strong { color: #a66b22; }
+@media (min-width: 900px) {
+    .home-screen .dashboard-stock-value { order: 3; width: 100%; box-sizing: border-box; margin-top: 9px; }
+}
+@media (max-width: 600px) {
+    .dashboard-stock-value { padding: 11px; }
+    .issue-stock-value-card { padding: 13px 14px; }
+}
 @media (max-width: 600px) {
     .home-screen .home-actions-heading { display: grid; gap: 5px; margin: 0 0 2px 4px; }
     .home-screen .home-actions-heading > span { color: #718099; font-size: 8px; font-weight: 800; letter-spacing: 1.3px; }
@@ -5735,3 +5857,9 @@ body.maray-water-screen .maray-water-record-note { color: #627b87; background: #
 body.maray-water-screen .maray-water-empty { border-color: #cbdfe4; color: #5e7b87; background: rgba(255,255,255,.78); }
 body.maray-water-screen .maray-water-home { border-color: #cee1e7; color: #315f70; background: #f7fbfc; }
 body.maray-water-screen .maray-water-home:hover { border-color: #a9d3d5; color: #176e70; background: #edf8f7; }
+
+/* Ana səhifə Məray Su ekranındakı eyni iki tonlu, yumşaq fonu istifadə edir. */
+body.home-screen:not(.english-practice-screen) {
+    color-scheme: light;
+    background: radial-gradient(ellipse at 14% 0%, #d9f4f0 0%, #f3f8fb 43%, #e8f1f7 100%);
+}

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#edf0f5">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-    <link rel="stylesheet" href="style.css?v=225">
+    <link rel="stylesheet" href="style.css?v=228">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -176,6 +176,22 @@
                                 <strong id="dashboard-monthly-expense">—</strong>
                             </div>
                             <button id="monthly-report-open" class="dashboard-monthly-report-button" type="button"><span>Aylıq hesabat</span><span aria-hidden="true">↗</span></button>
+                        </div>
+                        <div id="dashboard-stock-value-card" class="dashboard-stock-value" hidden aria-live="polite">
+                            <span class="dashboard-stock-value-icon" aria-hidden="true">▦</span>
+                            <div class="dashboard-stock-value-copy">
+                                <span id="dashboard-stock-value-label">ANBARDA QALAN MALIN DƏYƏRİ</span>
+                                <strong id="dashboard-stock-value">—</strong>
+                                <small id="dashboard-stock-value-status">Hesablanır…</small>
+                            </div>
+                            <button id="dashboard-stock-value-refresh" type="button" aria-label="Anbar dəyərini yenilə">↻</button>
+                            <details class="stock-value-diagnostics" hidden>
+                                <summary>Problemli malları və sətirləri gör</summary>
+                                <div class="stock-value-diagnostics-content">
+                                    <section><h3>Qalığı tarixçə ilə uyğun gəlməyən mallar</h3><ul data-stock-value-mismatches></ul></section>
+                                    <section><h3>Natamam alış/təhvil sətirləri</h3><ul data-stock-value-invalid-rows></ul></section>
+                                </div>
+                            </details>
                         </div>
                     </section>
                 </div>
@@ -406,6 +422,18 @@
                 <h2>Mal ver</h2>
                 <p>Anbarda olan malı seçin, miqdarını və kimə verildiyini qeyd edin.</p>
             </div>
+            <section id="issue-stock-value-card" class="issue-stock-value-card" hidden aria-live="polite">
+                <div class="issue-stock-value-heading"><span aria-hidden="true">▦</span><small id="issue-stock-value-label">ANBARDA QALAN MALIN DƏYƏRİ</small></div>
+                <strong id="issue-stock-value">—</strong>
+                <p id="issue-stock-value-status">Hesablanır…</p>
+                <details class="stock-value-diagnostics" hidden>
+                    <summary>Problemli malları və sətirləri gör</summary>
+                    <div class="stock-value-diagnostics-content">
+                        <section><h3>Qalığı tarixçə ilə uyğun gəlməyən mallar</h3><ul data-stock-value-mismatches></ul></section>
+                        <section><h3>Natamam alış/təhvil sətirləri</h3><ul data-stock-value-invalid-rows></ul></section>
+                    </div>
+                </details>
+            </section>
             <div class="issue-goods-toolbar">
                 <label class="issue-goods-search" for="issue-goods-search-input"><span aria-hidden="true">⌕</span><input id="issue-goods-search-input" type="search" placeholder="Malın adı, kodu və ya rəfi ilə axtar…" autocomplete="off"></label>
                 <button id="issue-goods-refresh" class="secondary-button" type="button" aria-label="Anbar siyahısını yenilə">↻ Yenilə</button>
@@ -759,7 +787,7 @@
                     <p class="about-kicker">ANBAR İDARƏETMƏ PLATFORMASI</p>
                     <h2>Liman Anbarı</h2>
                     <p class="about-intro">Anbar ehtiyatlarından sahə qeydlərinə, paylamadan gündəlik xatırlatmalara qədər əsas iş prosesləri bir mərkəzdə.</p>
-                    <div class="about-hero-meta"><span class="about-version">VERSİYA <strong>2.2.1</strong></span><span class="about-meta-caption">Bakı · Azərbaycan</span></div>
+                    <div class="about-hero-meta"><span class="about-version">VERSİYA <strong>2.3.2</strong></span><span class="about-meta-caption">Bakı · Azərbaycan</span></div>
                 </div>
                 <section class="about-feature-section" aria-labelledby="about-features-title">
                     <div class="about-section-heading"><div><span class="about-label">İŞ AXINLARI</span><h3 id="about-features-title">Tətbiqin imkanları</h3></div><span class="about-feature-count">12 <small>İMKAN</small></span></div>
@@ -896,7 +924,7 @@
             <footer class="app-footer">
             <span>© 2026 Liman Anbarı</span>
             <span class="footer-credit">Hazırlayan: Ceyhun · QR ilə rəf axtarışı</span>
-            <span class="footer-version">Versiya 2.2.1</span>
+            <span class="footer-version">Versiya 2.3.2</span>
         </footer>
         <dialog id="warehouse-plan-info-dialog" class="warehouse-plan-dialog" aria-labelledby="warehouse-plan-info-title">
             <div class="warehouse-plan-dialog-heading">
@@ -1064,7 +1092,7 @@
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=131"></script>
+    <script src="script.js?v=134"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>
