@@ -1339,7 +1339,7 @@ button.secondary-button:not(:disabled):hover { border-color: rgba(92,220,145,.48
     }
 
     .container {
-        width: min(100%, 1380px);
+        width: min(100%, 1540px);
         min-height: 100vh;
         min-height: 100dvh;
         padding: 112px clamp(24px, 3vw, 48px) 30px;
@@ -1401,7 +1401,7 @@ button.secondary-button:not(:disabled):hover { border-color: rgba(92,220,145,.48
         align-content: center;
         gap: clamp(34px, 5vh, 58px) clamp(54px, 7vw, 110px);
         width: 100%;
-        max-width: 1320px;
+        max-width: 1460px;
         min-height: min(76vh, 790px);
         margin: 0 auto;
     }
@@ -3956,6 +3956,54 @@ body:not(.english-practice-screen) .reminder-empty {
 .opening-copy h1 { color: #17243d; }
 .opening-copy h1 span { color: #43815a; }
 .opening-description { color: #718099; }
+.opening-update-card {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: min(370px, 88vw);
+    box-sizing: border-box;
+    margin: 17px auto 0;
+    padding: 13px 15px;
+    border: 1px solid rgba(70, 145, 94, .2);
+    border-radius: 17px;
+    color: #203a2b;
+    background: linear-gradient(135deg, rgba(255,255,255,.94), rgba(231,245,235,.84));
+    box-shadow: 0 12px 29px rgba(43, 94, 58, .11), inset 0 1px rgba(255,255,255,.95);
+    text-align: left;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    animation: openingCopyIn .7s cubic-bezier(.18, .8, .24, 1) .56s both;
+}
+.opening-update-icon {
+    display: grid;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid rgba(67, 146, 92, .13);
+    border-radius: 13px;
+    color: #318451;
+    background: linear-gradient(145deg, #effaf2, #dff2e5);
+    box-shadow: inset 0 1px rgba(255,255,255,.92);
+}
+.opening-update-icon svg { width: 22px; height: 22px; }
+.opening-update-copy { display: grid; flex: 1; min-width: 0; gap: 4px; }
+.opening-update-copy strong { color: #254b34; font-size: 13px; font-weight: 800; line-height: 1.2; }
+.opening-update-copy > span { color: #6c8373; font-size: 11px; font-weight: 550; line-height: 1.3; }
+.opening-update-spark {
+    display: grid;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border: 1px solid rgba(67, 146, 92, .12);
+    border-radius: 10px;
+    color: #4d9c68;
+    background: rgba(255,255,255,.74);
+    font-size: 17px;
+    animation: openingUpdateSpark 1.8s ease-in-out infinite alternate;
+}
+@keyframes openingUpdateSpark { from { opacity: .72; scale: .92; } to { opacity: 1; scale: 1.08; } }
 .opening-progress {
     display: grid;
     gap: 10px;
@@ -3964,6 +4012,21 @@ body:not(.english-practice-screen) .reminder-empty {
     color: #718099;
     text-align: left;
     animation: openingFade .65s ease-out .8s both;
+}
+@media (max-width: 760px) {
+    .opening-update-card { gap: 10px; width: min(370px, 90vw); margin-top: 13px; padding: 11px 13px; border-radius: 15px; }
+    .opening-update-icon { width: 40px; height: 40px; border-radius: 12px; }
+    .opening-update-icon svg { width: 20px; height: 20px; }
+    .opening-update-copy strong { font-size: 12px; }
+    .opening-update-copy > span { font-size: 10.5px; }
+    .opening-update-spark { width: 27px; height: 27px; }
+}
+@media (max-width: 380px) {
+    .opening-update-card { gap: 8px; padding: 10px 11px; }
+    .opening-update-icon { width: 36px; height: 36px; }
+    .opening-update-copy strong { font-size: 11.5px; }
+    .opening-update-copy > span { font-size: 10px; }
+    .opening-update-spark { width: 24px; height: 24px; }
 }
 .opening-progress-label {
     display: flex;

@@ -13,14 +13,14 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 // Offline PWA shell. This is the same worker used by Firebase notifications.
-const LIMAN_CACHE_NAME = "liman-app-shell-v102";
+const LIMAN_CACHE_NAME = "liman-app-shell-v104";
 const LIMAN_APP_BASE = self.registration.scope;
 const LIMAN_APP_FILES = [
     "./",
     "index.html",
-    "style.css?v=228",
+    "style.css?v=230",
     "app-config.js?v=10",
-    "script.js?v=134",
+    "script.js?v=135",
     "english-words.js?v=2",
     "manifest.json",
     "images/liman-logo-splash.png",

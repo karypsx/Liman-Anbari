@@ -1277,6 +1277,8 @@ const issueStockValueLabel = document.getElementById("issue-stock-value-label");
 const issueStockValue = document.getElementById("issue-stock-value");
 const issueStockValueStatus = document.getElementById("issue-stock-value-status");
 let stockValueLoading = false;
+// Müvəqqəti gizlədilib; diaqnostikanı yenidən göstərmək üçün true edin.
+const SHOW_STOCK_VALUE_DIAGNOSTICS = false;
 const monthlyReportOpenButton = document.getElementById("monthly-report-open");
 const monthlyReportMonthSelect = document.getElementById("monthly-report-month");
 const monthlyReportRefreshButton = document.getElementById("monthly-report-refresh");
@@ -3254,11 +3256,13 @@ function renderStockValueSummary(summary, errorMessage = "") {
         : summary ? "MƏLUM ALIŞLARA GÖRƏ QİSMƏN DƏYƏR" : "ANBARDA QALAN MALIN DƏYƏRİ";
     const statusText = complete
         ? (summary.message || "Alış və təhvil qeydlərinə əsasən FIFO ilə hesablanıb.")
-        : summary
-            ? "Qismən cəmdir: məlum FIFO alışlarından qiymətləndirilən " + Number(summary.valuedProductCount || 0)
-                + " mal qrupu; alış qiyməti məlum olmayan " + Number(summary.unpricedProductCount || 0)
-                + " mal qrupu. " + (summary.message || "")
-            : (errorMessage || "Anbar dəyərini hesablamaq olmadı.");
+        : SHOW_STOCK_VALUE_DIAGNOSTICS
+            ? summary
+                ? "Qismən cəmdir: məlum FIFO alışlarından qiymətləndirilən " + Number(summary.valuedProductCount || 0)
+                    + " mal qrupu; alış qiyməti məlum olmayan " + Number(summary.unpricedProductCount || 0)
+                    + " mal qrupu. " + (summary.message || "")
+                : (errorMessage || "Anbar dəyərini hesablamaq olmadı.")
+            : "";
     if (dashboardStockValueLabel) dashboardStockValueLabel.textContent = labelText;
     if (dashboardStockValue) dashboardStockValue.textContent = valueText;
     if (dashboardStockValueStatus) dashboardStockValueStatus.textContent = statusText;
@@ -3272,6 +3276,13 @@ function renderStockValueSummary(summary, errorMessage = "") {
 }
 
 function renderStockValueDiagnostics(summary) {
+    if (!SHOW_STOCK_VALUE_DIAGNOSTICS) {
+        document.querySelectorAll(".stock-value-diagnostics").forEach(details => {
+            details.open = false;
+            details.hidden = true;
+        });
+        return;
+    }
     const diagnostics = summary?.diagnostics || {};
     const mismatches = Array.isArray(diagnostics.mismatchItems) ? diagnostics.mismatchItems : [];
     const invalidRows = Array.isArray(diagnostics.invalidRows) ? diagnostics.invalidRows : [];
