@@ -3895,14 +3895,20 @@ async function submitIssueGoods(event) {
 }
 
 async function stopBarcodeScanner() {
-    if (!barcodeScanner) return;
+    const scanner = barcodeScanner;
+    const video = document.querySelector("#barcode-reader video");
+    const stream = video?.srcObject;
     try {
-        if (barcodeScannerRunning) await barcodeScanner.stop();
+        if (scanner && barcodeScannerRunning) await scanner.stop();
     } catch (error) {
         console.warn("Ştrix-kod kamerası dayandırılarkən xəta:", error);
     }
     barcodeScannerRunning = false;
-    try { barcodeScanner.clear(); } catch (_) {}
+    try { scanner?.clear(); } catch (_) {}
+    if (stream && typeof stream.getTracks === "function") {
+        stream.getTracks().forEach(function (track) { track.stop(); });
+        if (video) video.srcObject = null;
+    }
     barcodeScanner = null;
 }
 
@@ -4000,9 +4006,14 @@ function renderBarcodeScanResult(product) {
     code.className = "barcode-result-code";
     code.textContent = "Ştrix-kod · " + product.barcode;
     const details = document.createElement("p");
-    details.textContent = isKnown
-        ? `Anbarda ${formatIssueQuantity(product.quantity)} ${product.unit || "ədəd"} var · dəyəri ${formatBarcodeMoney(product.totalValue)}`
-        : "Bu kod hələ yeni sistemdə yoxdur. Mal məlumatını bir dəfə yazıb ilk qalığı əlavə edin.";
+    if (isKnown) {
+        const unknownQuantity = Number(product.unknownPriceQuantity) || 0;
+        details.textContent = unknownQuantity > 0
+            ? `Anbarda ${formatIssueQuantity(product.quantity)} ${product.unit || "ədəd"} var · qiyməti məlum olan hissə ${formatBarcodeMoney(product.totalValue)} · qiyməti məlum olmayan ${formatIssueQuantity(unknownQuantity)} ${product.unit || "ədəd"}`
+            : `Anbarda ${formatIssueQuantity(product.quantity)} ${product.unit || "ədəd"} var · dəyəri ${formatBarcodeMoney(product.totalValue)}`;
+    } else {
+        details.textContent = "Bu kod hələ yeni sistemdə yoxdur. Mal məlumatını bir dəfə yazıb ilk qalığı əlavə edin.";
+    }
     const actions = document.createElement("div");
     actions.className = "barcode-result-actions";
     const receive = document.createElement("button");
@@ -4059,6 +4070,8 @@ function openBarcodeReceiptDialog() {
     barcodeReceiptDateInput.value = localDateInputValue();
     barcodeReceiptUnitPriceInput.value = "";
     barcodeReceiptTypeInput.value = "purchase";
+    barcodeReceiptUnitPriceInput.required = true;
+    barcodeReceiptUnitPriceInput.placeholder = "Vahid alış qiyməti";
     barcodeSupplierInput.value = "";
     barcodeReceiptQuantityInput.value = "";
     barcodeReceiptStatus.textContent = "";
@@ -4069,6 +4082,10 @@ function openBarcodeReceiptDialog() {
 }
 
 function updateBarcodeReceiptTotal() {
+    if (!barcodeReceiptUnitPriceInput.value.trim()) {
+        barcodeReceiptTotal.textContent = barcodeReceiptTypeInput.value === "opening" ? "Qiyməti məlum deyil" : "Qiyməti daxil edin";
+        return;
+    }
     const quantity = Number(barcodeReceiptQuantityInput.value);
     const price = Number(barcodeReceiptUnitPriceInput.value);
     barcodeReceiptTotal.textContent = formatBarcodeMoney((Number.isFinite(quantity) ? quantity : 0) * (Number.isFinite(price) ? price : 0));
@@ -4090,7 +4107,7 @@ async function submitBarcodeReceipt(event) {
         supplier: barcodeSupplierInput.value.trim(),
         date: barcodeReceiptDateInput.value || localDateInputValue(),
         quantity: Number(barcodeReceiptQuantityInput.value),
-        unitPrice: Number(barcodeReceiptUnitPriceInput.value),
+        unitPrice: barcodeReceiptUnitPriceInput.value.trim() === "" ? null : Number(barcodeReceiptUnitPriceInput.value),
         movementType: barcodeReceiptTypeInput.value
     };
     barcodeReceiptSaving = true;
@@ -5124,11 +5141,14 @@ barcodeReceiptQuantityInput.addEventListener("input", updateBarcodeReceiptTotal)
 barcodeReceiptUnitPriceInput.addEventListener("input", updateBarcodeReceiptTotal);
 barcodeReceiptTypeInput.addEventListener("change", () => {
     const opening = barcodeReceiptTypeInput.value === "opening";
+    barcodeReceiptUnitPriceInput.required = !opening;
+    barcodeReceiptUnitPriceInput.placeholder = opening ? "Qiyməti məlum deyilsə boş saxlayın" : "Vahid alış qiyməti";
     if (opening && !barcodeSupplierInput.value.trim()) barcodeSupplierInput.value = "Köhnə sistemdən köçürmə";
     else if (!opening && barcodeSupplierInput.value.trim() === "Köhnə sistemdən köçürmə") barcodeSupplierInput.value = "";
     barcodeReceiptNote.textContent = opening
-        ? "Bu, köhnə anbardan köçürülən başlanğıc qalıqdır; yeni alış xərci kimi sayılmayacaq."
+        ? "Köhnə qalıqdırsa və qiyməti tapılmırsa, boş saxlayın. Sistem miqdarı qoruyacaq, məbləği isə uydurmayacaq."
         : "Məbləğ miqdar × vahid qiyməti kimi hesablanacaq və alış kimi qeydə alınacaq.";
+    updateBarcodeReceiptTotal();
 });
 barcodeReceiptForm.addEventListener("submit", submitBarcodeReceipt);
 barcodeReceiptCloseButton.addEventListener("click", () => barcodeReceiptDialog.close());

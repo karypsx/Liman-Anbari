@@ -5954,10 +5954,11 @@ body.barcode-screen .barcode-camera-card { border-color: #dfe7f1; background: li
 body.barcode-screen .scan-camera-label { color: #7b8aa2; }
 body.barcode-screen .scan-camera-status { color: #57718f; }
 body.barcode-screen .scan-camera-status i { background: #29b889; box-shadow: 0 0 9px rgba(41,184,137,.35); }
-body.barcode-screen .barcode-camera-window { min-height: 220px; background: #101821; }
-body.barcode-screen #barcode-reader { width: 100%; min-height: 220px; }
-body.barcode-screen #barcode-reader video { width: 100% !important; min-height: 220px; object-fit: cover; }
-body.barcode-screen #barcode-reader__scan_region { min-height: 220px; }
+body.barcode-screen .barcode-camera-card { width: min(100%, 640px); margin-inline: auto; }
+body.barcode-screen .barcode-camera-window { height: clamp(210px, 52vw, 320px); min-height: 0; overflow: hidden; background: #101821; }
+body.barcode-screen #barcode-reader { width: 100%; height: 100%; min-height: 0; overflow: hidden; }
+body.barcode-screen #barcode-reader video { width: 100% !important; height: 100% !important; min-height: 0; max-height: 320px; object-fit: cover; }
+body.barcode-screen #barcode-reader__scan_region { height: 100%; min-height: 0; overflow: hidden; }
 body.barcode-screen #barcode-reader__dashboard { display: none !important; }
 body.barcode-screen .scan-camera-hint { color: #677b96; }
 body.barcode-screen .scan-hint-icon { color: #5275d3; background: #edf2ff; }
@@ -5990,6 +5991,8 @@ body:not(.english-practice-screen) .barcode-receipt-dialog .issue-goods-field se
 .barcode-receipt-dialog #barcode-receipt-submit { color: white; background: linear-gradient(110deg,#426fe4,#647ff0); box-shadow: 0 8px 20px rgba(66,111,228,.18); }
 @media (max-width: 620px) {
     body.barcode-screen #barcode-view { margin-top: 22px; }
+    body.barcode-screen .barcode-camera-window { height: clamp(190px, 58vw, 250px); }
+    body.barcode-screen #barcode-reader video { max-height: 250px; }
     body.barcode-screen .barcode-result-card { padding: 16px; }
     body.barcode-screen .barcode-result-actions { grid-template-columns: 1fr; }
     body.barcode-screen .barcode-page-actions { grid-template-columns: 1fr; }
