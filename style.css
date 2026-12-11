@@ -5926,3 +5926,72 @@ body.home-screen:not(.english-practice-screen) {
     color-scheme: light;
     background: radial-gradient(ellipse at 14% 0%, #d9f4f0 0%, #f3f8fb 43%, #e8f1f7 100%);
 }
+
+/* Ayrı ştrix-kodlu anbar axını */
+body.barcode-screen:not(.english-practice-screen) { color-scheme: light; }
+#home-barcode-inventory {
+    color: #162d58;
+    background: linear-gradient(110deg, #7189ed 0%, #9a82ef 100%);
+    box-shadow: 0 14px 30px rgba(102,111,224,.2);
+}
+#home-barcode-inventory .home-scan-launch-icon,
+#home-barcode-inventory .home-scan-launch-arrow { background: rgba(31,41,108,.13); }
+#home-barcode-inventory .home-scan-kicker,
+#home-barcode-inventory .home-scan-launch-copy strong,
+#home-barcode-inventory .home-scan-launch-copy small,
+#home-barcode-inventory .home-scan-launch-arrow { color: #162d58; }
+#home-barcode-inventory .home-scan-launch-icon svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+@media (hover: hover) and (pointer: fine) {
+    #home-barcode-inventory:not(:disabled):hover { background: linear-gradient(110deg, #8399f5 0%, #ad93f5 100%); box-shadow: 0 19px 38px rgba(102,111,224,.28); }
+}
+body.barcode-screen #barcode-view { display: grid; align-content: start; gap: 16px; width: min(100%, 860px); margin: 34px auto 0; }
+body.barcode-screen .scan-page-kicker { color: #5378db; }
+body.barcode-screen .scan-page-heading h2 { color: #203451; }
+body.barcode-screen .scan-page-heading p { max-width: 540px; color: #6d7f98; }
+body.barcode-screen .scan-page-icon { border-color: #dce5f8; background: linear-gradient(145deg, #eef3ff, #e6fbf5); }
+body.barcode-screen .barcode-page-icon svg { width: 29px; height: 29px; fill: none; stroke: #426bd8; stroke-width: 1.8; stroke-linecap: round; }
+body.barcode-screen .barcode-camera-card { border-color: #dfe7f1; background: linear-gradient(145deg, #ffffff, #f4f8fc); box-shadow: 0 18px 42px rgba(34,63,102,.1); }
+body.barcode-screen .scan-camera-label { color: #7b8aa2; }
+body.barcode-screen .scan-camera-status { color: #57718f; }
+body.barcode-screen .scan-camera-status i { background: #29b889; box-shadow: 0 0 9px rgba(41,184,137,.35); }
+body.barcode-screen .barcode-camera-window { min-height: 220px; background: #101821; }
+body.barcode-screen #barcode-reader { width: 100%; min-height: 220px; }
+body.barcode-screen #barcode-reader video { width: 100% !important; min-height: 220px; object-fit: cover; }
+body.barcode-screen #barcode-reader__scan_region { min-height: 220px; }
+body.barcode-screen #barcode-reader__dashboard { display: none !important; }
+body.barcode-screen .scan-camera-hint { color: #677b96; }
+body.barcode-screen .scan-hint-icon { color: #5275d3; background: #edf2ff; }
+body.barcode-screen .barcode-result-card { display: grid; gap: 10px; padding: 20px; border: 1px solid #dce6ef; border-radius: 20px; background: linear-gradient(125deg, #ffffff, #f2fbf8); box-shadow: 0 12px 30px rgba(43,73,102,.08); }
+body.barcode-screen .barcode-result-card h3 { margin: 0; color: #203451; font-size: 21px; }
+body.barcode-screen .barcode-result-code { color: #5c7395; font-size: 12px; font-weight: 750; letter-spacing: .35px; overflow-wrap: anywhere; }
+body.barcode-screen .barcode-result-card p { margin: 0; color: #61748c; font-size: 13px; line-height: 1.55; }
+body.barcode-screen .barcode-result-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 5px; }
+body.barcode-screen .barcode-result-actions .primary-button,
+body.barcode-screen .barcode-result-actions .secondary-button { min-height: 48px; margin: 0; border-radius: 13px; font-size: 13px; }
+body.barcode-screen .barcode-issue-action { border: 1px solid #d9e3f2; color: #355da9; background: #f0f5ff; }
+body.barcode-screen .barcode-admin-notice { color: #7a879a; font-size: 11px; }
+body.barcode-screen .barcode-page-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+body.barcode-screen .barcode-page-actions button { min-height: 46px; margin: 0; border-radius: 13px; border-color: #dbe4ef; color: #536986; background: rgba(255,255,255,.72); font-size: 12px; }
+body:not(.english-practice-screen) .barcode-receipt-dialog { border-color: #dce6ef; color: #253956; background: #f9fafe; }
+body:not(.english-practice-screen) .barcode-receipt-dialog .issue-goods-dialog-header h2 { color: #253956; }
+body:not(.english-practice-screen) .barcode-receipt-dialog .issue-goods-field { color: #536784; }
+body:not(.english-practice-screen) .barcode-receipt-dialog .issue-goods-field input,
+body:not(.english-practice-screen) .barcode-receipt-dialog .issue-goods-field select { border-color: #dce4ef; color: #263b58; background: #fff; }
+.barcode-receipt-code { display: grid; gap: 5px; padding: 12px 14px; border: 1px solid #dce6f2; border-radius: 14px; background: #f1f5fb; }
+.barcode-receipt-code span,.barcode-receipt-total span { color: #7889a3; font-size: 9px; font-weight: 850; letter-spacing: 1.1px; }
+.barcode-receipt-code strong { color: #335b9f; font-size: 14px; overflow-wrap: anywhere; }
+.barcode-receipt-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.barcode-receipt-grid .issue-goods-field { min-width: 0; }
+.barcode-receipt-total { display: grid; align-content: center; gap: 6px; min-height: 64px; padding: 10px 13px; border: 1px solid #d6eee4; border-radius: 13px; background: linear-gradient(120deg,#edf9f4,#f4f7ff); }
+.barcode-receipt-total strong { color: #158467; font-size: 19px; }
+.barcode-receipt-note { margin: 0; padding: 10px 12px; border-radius: 11px; color: #647a91; background: #f0f4f9; font-size: 11px; line-height: 1.5; }
+.barcode-receipt-dialog .issue-goods-dialog-actions { margin-top: 4px; }
+.barcode-receipt-dialog .issue-goods-dialog-actions button { min-height: 46px; border-radius: 12px; }
+.barcode-receipt-dialog #barcode-receipt-submit { color: white; background: linear-gradient(110deg,#426fe4,#647ff0); box-shadow: 0 8px 20px rgba(66,111,228,.18); }
+@media (max-width: 620px) {
+    body.barcode-screen #barcode-view { margin-top: 22px; }
+    body.barcode-screen .barcode-result-card { padding: 16px; }
+    body.barcode-screen .barcode-result-actions { grid-template-columns: 1fr; }
+    body.barcode-screen .barcode-page-actions { grid-template-columns: 1fr; }
+    .barcode-receipt-grid { gap: 9px; }
+}

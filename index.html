@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#edf0f5">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-    <link rel="stylesheet" href="style.css?v=230">
+    <link rel="stylesheet" href="style.css?v=231">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -260,6 +260,19 @@
             <span class="home-scan-kicker">SÜRƏTLİ AXTARIŞ</span>
             <strong>Rəfi skan et</strong>
             <small>QR kodu oxudub malın yerini tap</small>
+        </span>
+        <span class="home-scan-launch-arrow" aria-hidden="true"><img src="images/arrow-right.png" alt=""></span>
+    </button>
+
+    <button id="home-barcode-inventory" class="home-scan-launch home-barcode-launch" type="button">
+        <span class="home-scan-frost" aria-hidden="true"></span>
+        <span class="home-scan-launch-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5v14M7 5v14M10 5v14M13 5v14M16 5v14M18 5v14M21 5v14"></path></svg>
+        </span>
+        <span class="home-scan-launch-copy">
+            <span class="home-scan-kicker">YENİ ANBAR AXINI</span>
+            <strong>Ştrix-kodla idarə et</strong>
+            <small>Malı skan et, anbara əlavə et və ya təhvil ver</small>
         </span>
         <span class="home-scan-launch-arrow" aria-hidden="true"><img src="images/arrow-right.png" alt=""></span>
     </button>
@@ -800,11 +813,12 @@
                     <p class="about-kicker">ANBAR İDARƏETMƏ PLATFORMASI</p>
                     <h2>Liman Anbarı</h2>
                     <p class="about-intro">Anbar ehtiyatlarından sahə qeydlərinə, paylamadan gündəlik xatırlatmalara qədər əsas iş prosesləri bir mərkəzdə.</p>
-                    <div class="about-hero-meta"><span class="about-version">VERSİYA <strong>2.3.4</strong></span><span class="about-meta-caption">Bakı · Azərbaycan</span></div>
+                    <div class="about-hero-meta"><span class="about-version">VERSİYA <strong>2.4.0</strong></span><span class="about-meta-caption">Bakı · Azərbaycan</span></div>
                 </div>
                 <section class="about-feature-section" aria-labelledby="about-features-title">
-                    <div class="about-section-heading"><div><span class="about-label">İŞ AXINLARI</span><h3 id="about-features-title">Tətbiqin imkanları</h3></div><span class="about-feature-count">12 <small>İMKAN</small></span></div>
+                    <div class="about-section-heading"><div><span class="about-label">İŞ AXINLARI</span><h3 id="about-features-title">Tətbiqin imkanları</h3></div><span class="about-feature-count">13 <small>İMKAN</small></span></div>
                     <div class="about-feature-grid">
+                        <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">▥</span><div><h4>Ştrix-kodla mal qəbulu</h4><p>Məhsul kodunu telefonla oxudun, yeni malı qeyd edin, tanınan mala giriş əlavə edin və imza ilə təhvil verin.</p></div></article>
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">⌗</span><div><h4>QR ilə rəf axtarışı</h4><p>Rəf kodunu skan edin, mal adlarını, kodları, yerləşdiyi yeri və mövcud qalığı tapın.</p></div></article>
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">⌕</span><div><h4>Stok siyahısı və axtarış</h4><p>Anbar mallarına baxın, ad və kodla axtarın, mövcud qalıqları yoxlayın.</p></div></article>
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">↗</span><div><h4>Mal təhvili və paylama jurnalı</h4><p>Miqdar, şöbə, alan şəxs və tarixlə təhvili qeyd edin; paylama tarixçəsini axtarıb izləyin.</p></div></article>
@@ -821,7 +835,7 @@
                 </section>
                 <div class="about-details">
                     <div class="about-detail"><span class="about-detail-icon" aria-hidden="true">✦</span><div><span class="about-label">HAZIRLANMA İLİ</span><strong>2026</strong></div></div>
-                    <div class="about-detail"><span class="about-detail-icon" aria-hidden="true">↻</span><div><span class="about-label">SON YENİLƏNMƏ</span><strong>19 noyabr 2026</strong></div></div>
+                    <div class="about-detail"><span class="about-detail-icon" aria-hidden="true">↻</span><div><span class="about-label">SON YENİLƏNMƏ</span><strong>11 dekabr 2026</strong></div></div>
                     <div class="about-detail"><span class="about-detail-icon" aria-hidden="true">♙</span><div><span class="about-label">HAZIRLAYAN</span><strong>Ceyhun</strong></div></div>
                     <div class="about-purpose"><span class="about-label">MƏQSƏD</span><p>Anbar və sahə əməliyyatlarını aydın, əlçatan və vahid iş mühitində idarə etməyə kömək etmək.</p></div>
                 </div>
@@ -921,6 +935,41 @@
             <button id="cancel-scan" class="scan-back-button secondary-button" type="button"><span aria-hidden="true">←</span> Ana səhifəyə qayıt</button>
         </section>
 
+        <section id="barcode-view" class="view barcode-view" hidden>
+            <div class="scan-page-heading">
+                <div class="scan-page-kicker"><span class="dashboard-live-dot"></span> ŞTRİX-KODLU ANBAR</div>
+                <div class="scan-page-heading-row">
+                    <div>
+                        <h2>Malı skan et</h2>
+                        <p>Telefonun arxa kamerası ilə malın üzərindəki ştrix-kodu oxudun.</p>
+                    </div>
+                    <span class="scan-page-icon barcode-page-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M4 5v14M7 5v14M10 5v14M13 5v14M16 5v14M18 5v14M21 5v14"></path></svg>
+                    </span>
+                </div>
+            </div>
+            <div class="scan-camera-card barcode-camera-card">
+                <div class="scan-camera-topline">
+                    <span class="scan-camera-label">TELEFON KAMERASI</span>
+                    <span id="barcode-camera-status" class="scan-camera-status"><i></i> Kamera hazırlanır</span>
+                </div>
+                <div class="scan-camera-window barcode-camera-window">
+                    <div id="barcode-reader" aria-label="Malın ştrix-kod skaneri"></div>
+                    <span class="scan-camera-sweep" aria-hidden="true"></span>
+                </div>
+                <div class="scan-camera-hint">
+                    <span class="scan-hint-icon" aria-hidden="true">i</span>
+                    <p>Kodu işıqlı yerdə kameraya yaxınlaşdırın. Oxunanda mal məlumatı açılacaq.</p>
+                </div>
+            </div>
+            <p id="barcode-scan-error" class="message error-message" role="alert" hidden></p>
+            <section id="barcode-scan-result" class="barcode-result-card" aria-live="polite" hidden></section>
+            <div class="barcode-page-actions">
+                <button id="barcode-scan-again" class="secondary-button" type="button" hidden>Başqa kod skan et</button>
+                <button id="barcode-back-home" class="scan-back-button secondary-button" type="button"><span aria-hidden="true">←</span> Ana səhifəyə qayıt</button>
+            </div>
+        </section>
+
         <section id="result-view" class="view" hidden>
             <div class="result-card">
                 <div class="success-mark" aria-hidden="true">✓</div>
@@ -936,8 +985,8 @@
         <p id="data-status" class="message" role="status" hidden></p>
             <footer class="app-footer">
             <span>© 2026 Liman Anbarı</span>
-            <span class="footer-credit">Hazırlayan: Ceyhun · QR ilə rəf axtarışı</span>
-            <span class="footer-version">Versiya 2.3.4</span>
+            <span class="footer-credit">Hazırlayan: Ceyhun · QR və ştrix-kodla anbar idarəetməsi</span>
+            <span class="footer-version">Versiya 2.4.0</span>
         </footer>
         <dialog id="warehouse-plan-info-dialog" class="warehouse-plan-dialog" aria-labelledby="warehouse-plan-info-title">
             <div class="warehouse-plan-dialog-heading">
@@ -1084,6 +1133,32 @@
             <div class="issue-goods-dialog-actions"><button id="issue-goods-cancel" class="secondary-button" type="button">Ləğv et</button><button id="issue-goods-submit" class="primary-button" type="submit">Təhvil ver <span aria-hidden="true">→</span></button></div>
         </form>
     </dialog>
+    <dialog id="barcode-receipt-dialog" class="issue-goods-dialog barcode-receipt-dialog" aria-labelledby="barcode-receipt-title">
+        <form id="barcode-receipt-form" class="issue-goods-form barcode-receipt-form">
+            <header class="issue-goods-dialog-header">
+                <div><span class="issue-goods-dialog-kicker">ŞTRİX-KODLU ANBAR</span><h2 id="barcode-receipt-title">Anbara mal əlavə et</h2></div>
+                <button id="barcode-receipt-close" class="issue-goods-dialog-close" type="button" aria-label="Pəncərəni bağla">×</button>
+            </header>
+            <div class="barcode-receipt-code"><span>ŞTRİX-KOD</span><strong id="barcode-receipt-code-value">—</strong></div>
+            <label class="issue-goods-field"><span>Malın adı</span><input id="barcode-product-name" type="text" maxlength="200" placeholder="Məsələn, Lampa 15W" required></label>
+            <div class="barcode-receipt-grid">
+                <label class="issue-goods-field"><span>Ölçü vahidi</span><input id="barcode-product-unit" type="text" maxlength="40" placeholder="ədəd" value="ədəd" required></label>
+                <label class="issue-goods-field"><span>Əməliyyat növü</span><select id="barcode-receipt-type" required><option value="purchase">Yeni alış</option><option value="opening">Köhnə qalıqdan köçürmə</option></select></label>
+            </div>
+            <label class="issue-goods-field"><span>Alındığı şirkət</span><input id="barcode-supplier" type="text" maxlength="160" placeholder="Malın alındığı şirkət" required></label>
+            <div class="barcode-receipt-grid">
+                <label class="issue-goods-field"><span>Tarix</span><input id="barcode-receipt-date" type="date" required></label>
+                <label class="issue-goods-field"><span>Miqdar</span><input id="barcode-receipt-quantity" type="number" min="0.001" step="any" inputmode="decimal" required></label>
+            </div>
+            <div class="barcode-receipt-grid">
+                <label class="issue-goods-field"><span>Vahid alış qiyməti (₼)</span><input id="barcode-receipt-unit-price" type="number" min="0" step="any" inputmode="decimal" required></label>
+                <div class="barcode-receipt-total"><span>ÜMUMİ MƏBLƏĞ</span><strong id="barcode-receipt-total">0,00 ₼</strong></div>
+            </div>
+            <p id="barcode-receipt-note" class="barcode-receipt-note">Məbləğ miqdar × vahid qiyməti kimi hesablanacaq.</p>
+            <p id="barcode-receipt-status" class="issue-goods-form-status" role="status" aria-live="polite"></p>
+            <div class="issue-goods-dialog-actions"><button id="barcode-receipt-cancel" class="secondary-button" type="button">Ləğv et</button><button id="barcode-receipt-submit" class="primary-button" type="submit">Yadda saxla <span aria-hidden="true">→</span></button></div>
+        </form>
+    </dialog>
     <dialog id="issue-signature-dialog" class="issue-signature-dialog" aria-labelledby="issue-signature-title">
         <section class="issue-signature-panel">
             <header class="issue-signature-header">
@@ -1105,7 +1180,7 @@
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=135"></script>
+    <script src="script.js?v=136"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>

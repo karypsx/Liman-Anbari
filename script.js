@@ -23,6 +23,8 @@ let meterEditingId = "";
 const meterSavingIds = new Set();
 let monthlyPurchaseRecords = [];
 let monthlyPurchaseReady = false;
+let monthlyPurchaseReloadQueued = false;
+let monthlyBarcodePurchasesReady = false;
 let distributionColumnIndexes = {};
 let distributionLoading = false;
 let distributionRefreshQueued = false;
@@ -33,6 +35,13 @@ let areaMeasurementsCloudLoaded = false;
 let scanner = null;
 let scannerRunning = false;
 let scanHandled = false;
+let barcodeScanner = null;
+let barcodeScannerRunning = false;
+let barcodeScanHandled = false;
+let barcodeApiReady = false;
+let barcodeCurrentProduct = null;
+let barcodeIssueProduct = null;
+let barcodeReceiptSaving = false;
 const areaMeasurementStorageKey = "liman-area-measurements-v1";
 const areaCloudMigrationKey = `${areaMeasurementStorageKey}-cloud-migrated-v1`;
 const areaCloudPendingKey = `${areaMeasurementStorageKey}-cloud-pending-v1`;
@@ -70,6 +79,7 @@ const profileAvatars = Object.freeze({
 
 const homeView = document.getElementById("home-view");
 const scanView = document.getElementById("scan-view");
+const barcodeView = document.getElementById("barcode-view");
 const resultView = document.getElementById("result-view");
 const distributionView = document.getElementById("distribution-view");
 const issueGoodsView = document.getElementById("issue-goods-view");
@@ -1363,6 +1373,28 @@ const issueGoodsDateInput = document.getElementById("issue-goods-date");
 const issueGoodsFormStatus = document.getElementById("issue-goods-form-status");
 const issueGoodsSubmitButton = document.getElementById("issue-goods-submit");
 const issueGoodsApiUrl = window.APP_CONFIG?.marayWaterApiUrl || "";
+const barcodeCameraStatus = document.getElementById("barcode-camera-status");
+const barcodeScanError = document.getElementById("barcode-scan-error");
+const barcodeScanResult = document.getElementById("barcode-scan-result");
+const barcodeScanAgainButton = document.getElementById("barcode-scan-again");
+const barcodeBackHomeButton = document.getElementById("barcode-back-home");
+const barcodeReceiptDialog = document.getElementById("barcode-receipt-dialog");
+const barcodeReceiptForm = document.getElementById("barcode-receipt-form");
+const barcodeReceiptTitle = document.getElementById("barcode-receipt-title");
+const barcodeReceiptCodeValue = document.getElementById("barcode-receipt-code-value");
+const barcodeProductNameInput = document.getElementById("barcode-product-name");
+const barcodeProductUnitInput = document.getElementById("barcode-product-unit");
+const barcodeReceiptTypeInput = document.getElementById("barcode-receipt-type");
+const barcodeSupplierInput = document.getElementById("barcode-supplier");
+const barcodeReceiptDateInput = document.getElementById("barcode-receipt-date");
+const barcodeReceiptQuantityInput = document.getElementById("barcode-receipt-quantity");
+const barcodeReceiptUnitPriceInput = document.getElementById("barcode-receipt-unit-price");
+const barcodeReceiptTotal = document.getElementById("barcode-receipt-total");
+const barcodeReceiptNote = document.getElementById("barcode-receipt-note");
+const barcodeReceiptStatus = document.getElementById("barcode-receipt-status");
+const barcodeReceiptSubmitButton = document.getElementById("barcode-receipt-submit");
+const barcodeReceiptCloseButton = document.getElementById("barcode-receipt-close");
+const barcodeReceiptCancelButton = document.getElementById("barcode-receipt-cancel");
 const issueGoodsDialogCloseButton = document.getElementById("issue-goods-dialog-close");
 const issueGoodsCancelButton = document.getElementById("issue-goods-cancel");
 const issueSignatureDialog = document.getElementById("issue-signature-dialog");
@@ -1554,10 +1586,13 @@ document.addEventListener("keydown", function (event) {
 function showView(view) {
     document.title = view === "english-practice" ? "Word Shuffle" : "Liman Anbarı";
     if (view === "approvals" && currentAuthUser?.uid !== LIMAN_ADMIN_UID) view = "home";
+    if (view === "barcode") void stopScanner();
+    else void stopBarcodeScanner();
     if (view === "home") startHomeCardRotation();
     else stopHomeCardRotation();
     document.body.classList.toggle("home-screen", view === "home");
     document.body.classList.toggle("scan-screen", view === "scan");
+    document.body.classList.toggle("barcode-screen", view === "barcode");
     document.body.classList.toggle("distribution-screen", view === "distribution");
     document.body.classList.toggle("issue-goods-screen", view === "issue-goods");
     document.body.classList.toggle("area-measurement-screen", view === "area-measurement");
@@ -1580,6 +1615,7 @@ function showView(view) {
     document.body.classList.toggle("english-practice-screen", view === "english-practice");
     homeView.hidden = view !== "home";
     scanView.hidden = view !== "scan";
+    barcodeView.hidden = view !== "barcode";
     resultView.hidden = view !== "result";
     distributionView.hidden = view !== "distribution";
     issueGoodsView.hidden = view !== "issue-goods";
@@ -1660,6 +1696,7 @@ function initializeFirebaseAccount() {
                 enqueueAreaCloudTask(synchronizeAreaMeasurementsOnStart);
                 showView("home");
                 updateReminderPermissionState();
+                void loadMonthlyExpenses();
                 return;
             }
 
@@ -1746,6 +1783,7 @@ function initializeFirebaseAccount() {
             updateAccountButton(user, currentProfileAvatar, approvedProfile?.displayName);
             approvalMenuLink.hidden = user.uid !== LIMAN_ADMIN_UID;
             showView("home");
+            void loadMonthlyExpenses();
             reminders = loadReminders(user.uid);
             renderReminders();
             reminderSubscription = firebaseDb.collection("users").doc(user.uid)
@@ -3548,11 +3586,12 @@ function issueSignaturePointerEnd(event) {
     if (issueSignatureCanvas.hasPointerCapture(event.pointerId)) issueSignatureCanvas.releasePointerCapture(event.pointerId);
 }
 
-function openIssueGoodsDialog(item) {
+function openIssueGoodsDialog(item, _index, barcodeProduct = null) {
     if (currentAuthUser?.uid !== LIMAN_ADMIN_UID) {
         showActionToast("Mal vermək yalnız administrator hesabı ilə mümkündür.");
         return;
     }
+    barcodeIssueProduct = barcodeProduct;
     issueGoodsSignatureDataUrl = "";
     clearIssueSignaturePad();
     selectedIssueStockItem = item;
@@ -3575,9 +3614,10 @@ function openIssueGoodsDialog(item) {
     issueGoodsQuantityInput.value = "";
     issueGoodsQuantityInput.max = String(available);
     issueGoodsDateInput.value = localDateInputValue();
-    issueGoodsFormStatus.textContent = issueGoodsApiReady ? "" : "Apps Script yenilənib yayımlandıqdan sonra bu malı cədvələ yazmaq mümkün olacaq.";
-    issueGoodsSubmitButton.disabled = !issueGoodsApiReady || available <= 0;
-    issueGoodsSubmitButton.title = issueGoodsApiReady ? "" : "Apps Script yenilənib anbar siyahısı yüklənəndən sonra aktiv olacaq";
+    const writeReady = barcodeIssueProduct ? barcodeApiReady : issueGoodsApiReady;
+    issueGoodsFormStatus.textContent = writeReady ? "" : "Apps Script yenilənib yayımlandıqdan sonra bu malı cədvələ yazmaq mümkün olacaq.";
+    issueGoodsSubmitButton.disabled = !writeReady || available <= 0;
+    issueGoodsSubmitButton.title = writeReady ? "" : "Apps Script yenilənib anbar siyahısı yüklənəndən sonra aktiv olacaq";
     issueGoodsDialog.showModal();
     requestAnimationFrame(() => issueGoodsQuantityInput.focus());
 }
@@ -3770,6 +3810,7 @@ async function submitIssueGoods(event) {
         return;
     }
     if (issueGoodsSaving || !selectedIssueStockItem || !issueGoodsForm.reportValidity()) return;
+    const barcodeIssue = Boolean(barcodeIssueProduct && barcodeIssueProduct.barcode === selectedIssueStockItem["Kod"]);
     const quantity = Number(issueGoodsQuantityInput.value);
     const available = parseIssueQuantity(selectedIssueStockItem["Say"]);
     if (!Number.isFinite(quantity) || quantity <= 0 || quantity > available) {
@@ -3777,7 +3818,7 @@ async function submitIssueGoods(event) {
         issueGoodsQuantityInput.focus();
         return;
     }
-    if (!issueGoodsApiReady) {
+    if (barcodeIssue ? !barcodeApiReady : !issueGoodsApiReady) {
         issueGoodsFormStatus.textContent = "Mal vermə serveri hazır deyil; cədvələ heç nə yazılmadı.";
         return;
     }
@@ -3787,8 +3828,9 @@ async function submitIssueGoods(event) {
     }
 
     const record = {
-        id: `issue-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+        id: `${barcodeIssue ? "bc-issue" : "issue"}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
         code: selectedIssueStockItem["Kod"],
+        barcode: barcodeIssue ? barcodeIssueProduct.barcode : undefined,
         name: selectedIssueStockItem["Malın Adı"],
         shelf: selectedIssueStockItem["Rəf"],
         sheetRow: selectedIssueStockItem["Cədvəl sətri"],
@@ -3810,7 +3852,7 @@ async function submitIssueGoods(event) {
             method: "POST",
             mode: "no-cors",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: "issue", record, idToken })
+            body: JSON.stringify({ action: barcodeIssue ? "barcode-issue" : "issue", record, idToken })
         });
 
         let confirmed = false;
@@ -3818,7 +3860,7 @@ async function submitIssueGoods(event) {
         for (let attempt = 0; attempt < 4 && !confirmed; attempt++) {
             if (attempt) await new Promise(resolve => setTimeout(resolve, 450));
             try {
-                const result = await requestIssueGoodsApi("status", { requestId: record.id });
+                const result = await requestIssueGoodsApi(barcodeIssue ? "barcode-status" : "status", { requestId: record.id });
                 confirmed = result.processed === true;
                 if (result.error) throw new Error(result.error);
             } catch (error) {
@@ -3832,8 +3874,14 @@ async function submitIssueGoods(event) {
         issueGoodsFormStatus.textContent = "";
         issueGoodsSignatureDataUrl = "";
         clearIssueSignaturePad();
-        showActionToast("Mal təhvil verildi, qalıq və paylama jurnalı yeniləndi.");
-        await loadIssueGoodsInventory();
+        if (barcodeIssue) {
+            barcodeIssueProduct = null;
+            showActionToast("Mal təhvil verildi, ştrix-kod qalığı və imzalı paylama jurnalı yeniləndi.");
+            await onBarcodeScanSuccessRefresh(record.barcode);
+        } else {
+            showActionToast("Mal təhvil verildi, qalıq və paylama jurnalı yeniləndi.");
+            await loadIssueGoodsInventory();
+        }
         void loadDistributionJournal();
     } catch (error) {
         console.error("Mal təhvil verilmədi:", error);
@@ -3841,7 +3889,251 @@ async function submitIssueGoods(event) {
         showActionToast(error.message || "Mal vermək olmadı.");
     } finally {
         issueGoodsSaving = false;
-        issueGoodsSubmitButton.disabled = !issueGoodsApiReady || !selectedIssueStockItem || parseIssueQuantity(selectedIssueStockItem["Say"]) <= 0;
+        issueGoodsSubmitButton.disabled = (barcodeIssueProduct ? !barcodeApiReady : !issueGoodsApiReady)
+            || !selectedIssueStockItem || parseIssueQuantity(selectedIssueStockItem["Say"]) <= 0;
+    }
+}
+
+async function stopBarcodeScanner() {
+    if (!barcodeScanner) return;
+    try {
+        if (barcodeScannerRunning) await barcodeScanner.stop();
+    } catch (error) {
+        console.warn("Ştrix-kod kamerası dayandırılarkən xəta:", error);
+    }
+    barcodeScannerRunning = false;
+    try { barcodeScanner.clear(); } catch (_) {}
+    barcodeScanner = null;
+}
+
+function openBarcodeInventory() {
+    if (!currentAuthUser) {
+        openAccountPage("login");
+        showActionToast("Ştrix-kodlu anbar üçün tətbiq hesabınıza daxil olun.");
+        return;
+    }
+    closeMenu();
+    barcodeCurrentProduct = null;
+    barcodeApiReady = false;
+    barcodeScanResult.hidden = true;
+    barcodeScanAgainButton.hidden = true;
+    barcodeScanError.hidden = true;
+    void startBarcodeScan();
+}
+
+async function startBarcodeScan() {
+    barcodeScanHandled = false;
+    barcodeScanError.hidden = true;
+    barcodeScanError.textContent = "";
+    barcodeScanResult.hidden = true;
+    barcodeScanAgainButton.hidden = true;
+    barcodeCameraStatus.textContent = "Kamera hazırlanır";
+    await stopScanner();
+    showView("barcode");
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    try {
+        if (!window.Html5Qrcode || !window.Html5QrcodeSupportedFormats) throw new Error("Ştrix-kod skaner kitabxanası yüklənmədi.");
+        barcodeScanner = new Html5Qrcode("barcode-reader", {
+            formatsToSupport: [
+                Html5QrcodeSupportedFormats.EAN_13,
+                Html5QrcodeSupportedFormats.EAN_8,
+                Html5QrcodeSupportedFormats.UPC_A,
+                Html5QrcodeSupportedFormats.UPC_E,
+                Html5QrcodeSupportedFormats.CODE_128,
+                Html5QrcodeSupportedFormats.CODE_39,
+                Html5QrcodeSupportedFormats.ITF,
+                Html5QrcodeSupportedFormats.CODABAR
+            ],
+            verbose: false
+        });
+        await barcodeScanner.start(
+            { facingMode: "environment" },
+            { fps: 12, qrbox: { width: 300, height: 150 }, aspectRatio: 1.8 },
+            onBarcodeScanSuccess,
+            function () { /* Ştrix-kod görünənədək oxumağa davam et. */ }
+        );
+        barcodeScannerRunning = true;
+        barcodeCameraStatus.textContent = "Kamera aktivdir";
+    } catch (error) {
+        barcodeScannerRunning = false;
+        barcodeCameraStatus.textContent = "Kamera açılmadı";
+        barcodeScanError.textContent = error?.message || "Telefon kamerası açılmadı. Kamera icazəsini yoxlayıb səhifəni HTTPS ünvanından açın.";
+        barcodeScanError.hidden = false;
+        console.error("Ştrix-kod kamerası açılmadı:", error);
+    }
+}
+
+async function onBarcodeScanSuccess(decodedText) {
+    if (barcodeScanHandled) return;
+    barcodeScanHandled = true;
+    const barcode = String(decodedText || "").trim();
+    await stopBarcodeScanner();
+    barcodeCameraStatus.textContent = "Kod oxundu";
+    try {
+        const payload = await requestIssueGoodsApi("barcode-lookup", { barcode });
+        if (!Object.prototype.hasOwnProperty.call(payload, "product")) {
+            throw new Error("Ştrix-kod serveri hazır deyil. Apps Script-in yeni versiyasını yayımlayın.");
+        }
+        barcodeApiReady = true;
+        barcodeCurrentProduct = payload.product || { barcode, name: "", unit: "ədəd", quantity: 0, totalValue: 0, unitCost: 0 };
+        renderBarcodeScanResult(barcodeCurrentProduct);
+    } catch (error) {
+        barcodeApiReady = false;
+        barcodeScanError.textContent = error.message || "Mal məlumatını almaq olmadı. İnternet bağlantısını yoxlayın.";
+        barcodeScanError.hidden = false;
+        barcodeScanAgainButton.hidden = false;
+    }
+}
+
+function formatBarcodeMoney(value) {
+    return new Intl.NumberFormat("az-AZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0) + " ₼";
+}
+
+function renderBarcodeScanResult(product) {
+    barcodeScanResult.replaceChildren();
+    barcodeScanResult.hidden = false;
+    barcodeScanAgainButton.hidden = false;
+    const isKnown = Boolean(product?.name);
+    const title = document.createElement("h3");
+    title.textContent = isKnown ? product.name : "Yeni ştrix-kod tapıldı";
+    const code = document.createElement("span");
+    code.className = "barcode-result-code";
+    code.textContent = "Ştrix-kod · " + product.barcode;
+    const details = document.createElement("p");
+    details.textContent = isKnown
+        ? `Anbarda ${formatIssueQuantity(product.quantity)} ${product.unit || "ədəd"} var · dəyəri ${formatBarcodeMoney(product.totalValue)}`
+        : "Bu kod hələ yeni sistemdə yoxdur. Mal məlumatını bir dəfə yazıb ilk qalığı əlavə edin.";
+    const actions = document.createElement("div");
+    actions.className = "barcode-result-actions";
+    const receive = document.createElement("button");
+    receive.type = "button";
+    receive.className = "primary-button";
+    receive.textContent = isKnown ? "Anbara əlavə et" : "Yeni malı qeyd et";
+    receive.disabled = currentAuthUser?.uid !== LIMAN_ADMIN_UID;
+    receive.addEventListener("click", openBarcodeReceiptDialog);
+    actions.append(receive);
+    if (isKnown) {
+        const issue = document.createElement("button");
+        issue.type = "button";
+        issue.className = "secondary-button barcode-issue-action";
+        issue.textContent = "Təhvil ver";
+        issue.disabled = currentAuthUser?.uid !== LIMAN_ADMIN_UID || Number(product.quantity) <= 0;
+        issue.addEventListener("click", () => {
+            const issueItem = {
+                "Malın Adı": product.name,
+                "Say": String(product.quantity),
+                "Kod": product.barcode,
+                "Ölçü vahidi": product.unit || "ədəd",
+                "Rəf": "Ştrix-kodlu anbar"
+            };
+            openIssueGoodsDialog(issueItem, undefined, product);
+        });
+        actions.append(issue);
+    }
+    barcodeScanResult.append(title, code, details, actions);
+    if (currentAuthUser?.uid !== LIMAN_ADMIN_UID) {
+        const notice = document.createElement("small");
+        notice.className = "barcode-admin-notice";
+        notice.textContent = "Anbara əlavə və təhvil əməliyyatları administrator hesabı ilə edilir.";
+        barcodeScanResult.append(notice);
+    }
+}
+
+function openBarcodeReceiptDialog() {
+    if (currentAuthUser?.uid !== LIMAN_ADMIN_UID) {
+        showActionToast("Anbara əlavə etmək yalnız administrator hesabı ilə mümkündür.");
+        return;
+    }
+    if (!barcodeCurrentProduct?.barcode || !barcodeApiReady) {
+        showActionToast("Əvvəl ştrix-kodu oxudun.");
+        return;
+    }
+    const known = Boolean(barcodeCurrentProduct.name);
+    barcodeReceiptForm.reset();
+    barcodeReceiptTitle.textContent = known ? "Anbara mal əlavə et" : "Yeni malı qeyd et";
+    barcodeReceiptCodeValue.textContent = barcodeCurrentProduct.barcode;
+    barcodeProductNameInput.value = known ? barcodeCurrentProduct.name : "";
+    barcodeProductNameInput.readOnly = known;
+    barcodeProductUnitInput.value = known ? (barcodeCurrentProduct.unit || "ədəd") : "ədəd";
+    barcodeProductUnitInput.readOnly = known;
+    barcodeReceiptDateInput.value = localDateInputValue();
+    barcodeReceiptUnitPriceInput.value = "";
+    barcodeReceiptTypeInput.value = "purchase";
+    barcodeSupplierInput.value = "";
+    barcodeReceiptQuantityInput.value = "";
+    barcodeReceiptStatus.textContent = "";
+    barcodeReceiptNote.textContent = "Məbləğ miqdar × vahid qiyməti kimi hesablanacaq.";
+    updateBarcodeReceiptTotal();
+    barcodeReceiptDialog.showModal();
+    requestAnimationFrame(() => (known ? barcodeSupplierInput : barcodeProductNameInput).focus());
+}
+
+function updateBarcodeReceiptTotal() {
+    const quantity = Number(barcodeReceiptQuantityInput.value);
+    const price = Number(barcodeReceiptUnitPriceInput.value);
+    barcodeReceiptTotal.textContent = formatBarcodeMoney((Number.isFinite(quantity) ? quantity : 0) * (Number.isFinite(price) ? price : 0));
+}
+
+async function submitBarcodeReceipt(event) {
+    event.preventDefault();
+    if (barcodeReceiptSaving || !barcodeReceiptForm.reportValidity()) return;
+    if (currentAuthUser?.uid !== LIMAN_ADMIN_UID || !barcodeApiReady || !barcodeCurrentProduct) {
+        barcodeReceiptStatus.textContent = "Server bağlantısı hazır deyil və ya bu hesabın yazma icazəsi yoxdur.";
+        return;
+    }
+    const isNew = !barcodeCurrentProduct.name;
+    const record = {
+        id: `bc-${isNew ? "register" : "receive"}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+        barcode: barcodeCurrentProduct.barcode,
+        name: barcodeProductNameInput.value.trim(),
+        unit: barcodeProductUnitInput.value.trim(),
+        supplier: barcodeSupplierInput.value.trim(),
+        date: barcodeReceiptDateInput.value || localDateInputValue(),
+        quantity: Number(barcodeReceiptQuantityInput.value),
+        unitPrice: Number(barcodeReceiptUnitPriceInput.value),
+        movementType: barcodeReceiptTypeInput.value
+    };
+    barcodeReceiptSaving = true;
+    barcodeReceiptSubmitButton.disabled = true;
+    barcodeReceiptStatus.textContent = "Mal qəbulu Google Sheets-ə yazılır…";
+    try {
+        const idToken = await currentAuthUser.getIdToken();
+        await fetch(issueGoodsApiUrl, {
+            method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: isNew ? "barcode-register" : "barcode-receive", record, idToken })
+        });
+        let confirmed = false;
+        let confirmationError = null;
+        for (let attempt = 0; attempt < 5 && !confirmed; attempt++) {
+            if (attempt) await new Promise(resolve => setTimeout(resolve, 500));
+            try {
+                const result = await requestIssueGoodsApi("barcode-status", { requestId: record.id });
+                confirmed = result.processed === true;
+                if (result.error) throw new Error(result.error);
+            } catch (error) { confirmationError = error; }
+        }
+        if (!confirmed) throw confirmationError || new Error("Server əməliyyatı təsdiqləmədi. Tarixçəni yeniləyib yoxlayın.");
+        barcodeReceiptDialog.close();
+        showActionToast("Malın girişi yadda saxlanıldı.");
+        await onBarcodeScanSuccessRefresh(record.barcode);
+    } catch (error) {
+        barcodeReceiptStatus.textContent = error.message || "Mal girişini yadda saxlamaq olmadı.";
+        showActionToast(error.message || "Mal girişini yadda saxlamaq olmadı.");
+    } finally {
+        barcodeReceiptSaving = false;
+        barcodeReceiptSubmitButton.disabled = false;
+    }
+}
+
+async function onBarcodeScanSuccessRefresh(barcode) {
+    try {
+        const payload = await requestIssueGoodsApi("barcode-lookup", { barcode });
+        if (payload?.product) {
+            barcodeCurrentProduct = payload.product;
+            renderBarcodeScanResult(payload.product);
+        }
+    } catch (error) {
+        console.warn("Ştrix-kod qalığı yenilənmədi:", error);
     }
 }
 
@@ -4825,6 +5117,22 @@ document.querySelectorAll(".area-count-open").forEach(button => button.addEventL
 document.getElementById("area-count-home").addEventListener("click", () => showView("home"));
 
 document.getElementById("start-scan").addEventListener("click", startScan);
+document.getElementById("home-barcode-inventory").addEventListener("click", openBarcodeInventory);
+barcodeScanAgainButton.addEventListener("click", () => void startBarcodeScan());
+barcodeBackHomeButton.addEventListener("click", returnHome);
+barcodeReceiptQuantityInput.addEventListener("input", updateBarcodeReceiptTotal);
+barcodeReceiptUnitPriceInput.addEventListener("input", updateBarcodeReceiptTotal);
+barcodeReceiptTypeInput.addEventListener("change", () => {
+    const opening = barcodeReceiptTypeInput.value === "opening";
+    if (opening && !barcodeSupplierInput.value.trim()) barcodeSupplierInput.value = "Köhnə sistemdən köçürmə";
+    else if (!opening && barcodeSupplierInput.value.trim() === "Köhnə sistemdən köçürmə") barcodeSupplierInput.value = "";
+    barcodeReceiptNote.textContent = opening
+        ? "Bu, köhnə anbardan köçürülən başlanğıc qalıqdır; yeni alış xərci kimi sayılmayacaq."
+        : "Məbləğ miqdar × vahid qiyməti kimi hesablanacaq və alış kimi qeydə alınacaq.";
+});
+barcodeReceiptForm.addEventListener("submit", submitBarcodeReceipt);
+barcodeReceiptCloseButton.addEventListener("click", () => barcodeReceiptDialog.close());
+barcodeReceiptCancelButton.addEventListener("click", () => barcodeReceiptDialog.close());
 function openPortMap() {
     if (!portMapDialog.open) portMapDialog.showModal();
 }
@@ -4955,8 +5263,8 @@ issueGoodsSearchInput.addEventListener("input", renderIssueGoodsList);
 issueGoodsRefreshButton.addEventListener("click", () => void loadIssueGoodsInventory());
 dashboardStockValueRefreshButton?.addEventListener("click", () => void loadDashboardStockValue());
 issueGoodsForm.addEventListener("submit", submitIssueGoods);
-issueGoodsCancelButton.addEventListener("click", () => issueGoodsDialog.close());
-issueGoodsDialogCloseButton.addEventListener("click", () => issueGoodsDialog.close());
+issueGoodsCancelButton.addEventListener("click", () => { barcodeIssueProduct = null; issueGoodsDialog.close(); });
+issueGoodsDialogCloseButton.addEventListener("click", () => { barcodeIssueProduct = null; issueGoodsDialog.close(); });
 issueSignatureCanvas.addEventListener("pointerdown", issueSignaturePointerStart);
 issueSignatureCanvas.addEventListener("pointermove", issueSignaturePointerMove);
 issueSignatureCanvas.addEventListener("pointerup", issueSignaturePointerEnd);
@@ -5991,7 +6299,10 @@ function renderMonthlyExpense() {
 }
 
 async function loadMonthlyExpenses() {
-    if (monthlyPurchaseLoading) return;
+    if (monthlyPurchaseLoading) {
+        monthlyPurchaseReloadQueued = true;
+        return;
+    }
     if (!purchasePublicCsvUrl || !window.Papa) {
         monthlyReportStatus.textContent = "Mal Girişi məlumatını yükləmək olmadı. İnterneti yoxlayıb Yenilə basın.";
         return;
@@ -6007,7 +6318,34 @@ async function loadMonthlyExpenses() {
         const result = findPurchaseTable(parsed.data || []);
         if (result.error) throw new Error(result.error);
 
-        monthlyPurchaseRecords = result.records;
+        let records = result.records;
+        monthlyBarcodePurchasesReady = false;
+        if (currentAuthUser && issueGoodsApiUrl) {
+            try {
+                const barcodePayload = await requestIssueGoodsApi("barcode-purchases");
+                if (!Array.isArray(barcodePayload.barcodePurchases)) throw new Error("Apps Script-in ştrix-kod versiyası hələ yayımlanmayıb.");
+                const barcodeRecords = barcodePayload.barcodePurchases;
+                monthlyBarcodePurchasesReady = true;
+                records = records.concat(barcodeRecords.map(record => {
+                    const parts = String(record.date || "").slice(0, 10).split("-").map(Number);
+                    const date = parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2], 12) : new Date(NaN);
+                    return {
+                        date,
+                        code: String(record.code || ""),
+                        name: String(record.name || ""),
+                        quantity: Number.isFinite(Number(record.quantity)) ? Number(record.quantity) : null,
+                        unit: String(record.unit || ""),
+                        unitPrice: Number.isFinite(Number(record.unitPrice)) ? Number(record.unitPrice) : null,
+                        amount: Number(record.amount) || 0,
+                        supplier: String(record.supplier || ""),
+                        source: String(record.source || "Ştrix-kodlu anbar")
+                    };
+                }).filter(record => record.date instanceof Date && !Number.isNaN(record.date.getTime()) && record.name));
+            } catch (error) {
+                console.warn("Ştrix-kodlu alışlar aylıq hesabata qoşulmadı:", error);
+            }
+        }
+        monthlyPurchaseRecords = records;
         monthlyPurchaseReady = true;
         renderMonthlyExpense();
         if (!monthlyReportView.hidden) renderMonthlyPurchaseReport();
@@ -6020,6 +6358,10 @@ async function loadMonthlyExpenses() {
     } finally {
         monthlyPurchaseLoading = false;
         monthlyReportRefreshButton.disabled = false;
+        if (monthlyPurchaseReloadQueued) {
+            monthlyPurchaseReloadQueued = false;
+            void loadMonthlyExpenses();
+        }
     }
 }
 
@@ -6118,7 +6460,11 @@ function renderMonthlyPurchaseReport() {
     monthlyReportMonthSelect.value = periods.includes(previousKey) ? previousKey
         : periods.includes(currentKey) ? currentKey : periods[periods.length - 1];
     monthlyReportDownloadButton.disabled = false;
-    monthlyReportStatus.textContent = "Hesabat Mal Girişi vərəqindəki tarixli qeydlərə əsaslanır.";
+    monthlyReportStatus.textContent = monthlyBarcodePurchasesReady
+        ? "Hesabat Mal Girişi və ştrix-kodla daxil edilmiş yeni alışları birləşdirir. Köhnə qalıq köçürməsi xərc sayılmır."
+        : currentAuthUser
+            ? "Hesabat Mal Girişi qeydlərinə əsaslanır. Ştrix-kod alışları üçün Apps Script-in yeni versiyası yayımlanmalıdır."
+            : "Hesabat Mal Girişi vərəqindəki tarixli alış qeydlərinə əsaslanır.";
     renderSelectedMonthlyPurchaseRows();
 }
 
@@ -6148,7 +6494,7 @@ function renderSelectedMonthlyPurchaseRows() {
         name.textContent = record.name || "Mal adı göstərilməyib";
         const details = document.createElement("span");
         const quantity = record.quantity === null ? "Miqdar göstərilməyib" : `${formatIssueQuantity(record.quantity)}${record.unit ? ` ${record.unit}` : ""}`;
-        details.textContent = [record.code ? `Kod: ${record.code}` : "", quantity, formatMonthlyReportDate(record.date)].filter(Boolean).join(" · ");
+        details.textContent = [record.code ? `Kod: ${record.code}` : "", quantity, formatMonthlyReportDate(record.date), record.supplier ? `Şirkət: ${record.supplier}` : "", record.source || ""].filter(Boolean).join(" · ");
         copy.append(name, details);
         const amount = document.createElement("strong");
         amount.className = "monthly-report-item-amount";
