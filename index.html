@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#edf0f5">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-    <link rel="stylesheet" href="style.css?v=233">
+    <link rel="stylesheet" href="style.css?v=240">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -227,7 +227,6 @@
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.3 6 11a6 6 0 1 1-12 0c0-4.7 6-11 6-11Z"></path><path d="M9 15a3 3 0 0 0 3 3"></path></svg>
                                 <span>Məray Su</span>
                             </button>
-    
         <button id="port-map-open-mobile" class="dashboard-map-button dashboard-map-button-mobile" type="button" aria-label="Liman xəritəsini aç" aria-haspopup="dialog" aria-controls="port-map-dialog">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"></path><path d="M9 3v15m6-12v15"></path></svg>
                 <span>Xəritə</span>
@@ -813,7 +812,7 @@
                     <p class="about-kicker">ANBAR İDARƏETMƏ PLATFORMASI</p>
                     <h2>Liman Anbarı</h2>
                     <p class="about-intro">Anbar ehtiyatlarından sahə qeydlərinə, paylamadan gündəlik xatırlatmalara qədər əsas iş prosesləri bir mərkəzdə.</p>
-                    <div class="about-hero-meta"><span class="about-version">VERSİYA <strong>2.4.2</strong></span><span class="about-meta-caption">Bakı · Azərbaycan</span></div>
+                <div class="about-hero-meta"><span class="about-version">VERSİYA <strong>2.5.1</strong></span><span class="about-meta-caption">Bakı · Azərbaycan</span></div>
                 </div>
                 <section class="about-feature-section" aria-labelledby="about-features-title">
                     <div class="about-section-heading"><div><span class="about-label">İŞ AXINLARI</span><h3 id="about-features-title">Tətbiqin imkanları</h3></div><span class="about-feature-count">13 <small>İMKAN</small></span></div>
@@ -941,7 +940,7 @@
                 <div class="scan-page-heading-row">
                     <div>
                         <h2>Malı skan et</h2>
-                        <p>Telefonun arxa kamerası ilə malın üzərindəki ştrix-kodu oxudun.</p>
+                        <p>Hər skan səbətə 1 ədəd əlavə edir. İstəsən, miqdarı siyahıda dəyiş.</p>
                     </div>
                     <span class="scan-page-icon barcode-page-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24"><path d="M4 5v14M7 5v14M10 5v14M13 5v14M16 5v14M18 5v14M21 5v14"></path></svg>
@@ -964,8 +963,16 @@
             </div>
             <p id="barcode-scan-error" class="message error-message" role="alert" hidden></p>
             <section id="barcode-scan-result" class="barcode-result-card" aria-live="polite" hidden></section>
+            <section id="barcode-issue-cart" class="barcode-issue-cart" aria-label="Təhvil siyahısı" hidden>
+                <header class="barcode-issue-cart-header"><div><span>TOPLANAN MALLAR</span><h3>Təhvil siyahısı</h3><small>Skan 1 ədəd artırır · miqdarı istəsən dəyiş</small></div><strong id="barcode-issue-cart-count">0 mal</strong></header>
+                <ul id="barcode-issue-cart-list" class="barcode-issue-cart-list" aria-live="polite"></ul>
+                <div class="barcode-issue-cart-actions">
+                    <button id="barcode-issue-cart-clear" class="secondary-button" type="button">Siyahını təmizlə</button>
+                    <button id="barcode-issue-cart-submit" class="primary-button" type="button" disabled>Hamısını təhvil ver <span id="barcode-issue-cart-total">0</span></button>
+                </div>
+            </section>
             <div class="barcode-page-actions">
-                <button id="barcode-scan-again" class="secondary-button" type="button" hidden>Başqa kod skan et</button>
+                <button id="barcode-scan-again" class="secondary-button" type="button" hidden>Növbəti skanı et</button>
                 <button id="barcode-back-home" class="scan-back-button secondary-button" type="button"><span aria-hidden="true">←</span> Ana səhifəyə qayıt</button>
             </div>
         </section>
@@ -986,7 +993,7 @@
             <footer class="app-footer">
             <span>© 2026 Liman Anbarı</span>
             <span class="footer-credit">Hazırlayan: Ceyhun · QR və ştrix-kodla anbar idarəetməsi</span>
-            <span class="footer-version">Versiya 2.4.2</span>
+            <span class="footer-version">Versiya 2.5.1</span>
         </footer>
         <dialog id="warehouse-plan-info-dialog" class="warehouse-plan-dialog" aria-labelledby="warehouse-plan-info-title">
             <div class="warehouse-plan-dialog-heading">
@@ -1124,7 +1131,7 @@
                 <button id="issue-goods-dialog-close" class="issue-goods-dialog-close" type="button" aria-label="Pəncərəni bağla">×</button>
             </header>
             <div id="issue-goods-selected" class="issue-goods-selected"></div>
-            <label class="issue-goods-field"><span>Verilən miqdar</span><input id="issue-goods-quantity" type="number" min="0.01" step="any" inputmode="decimal" required></label>
+            <label id="issue-goods-quantity-field" class="issue-goods-field"><span>Verilən miqdar</span><input id="issue-goods-quantity" type="number" min="0.01" step="any" inputmode="decimal" required></label>
             <label class="issue-goods-field"><span>Hansı şöbəyə verildi</span><input id="issue-goods-department" type="text" maxlength="120" placeholder="Məsələn, Sosial xidmətlər şöbəsi" required></label>
             <label class="issue-goods-field"><span>Malı götürən işçi</span><input id="issue-goods-recipient" type="text" maxlength="120" placeholder="Ad, soyad" autocomplete="name" required></label>
             <label class="issue-goods-field"><span>Hara üçün istifadə olunacaq?</span><input id="issue-goods-purpose" type="text" maxlength="240" placeholder="Məsələn, anbar lampalarının dəyişdirilməsi" required></label>
@@ -1180,10 +1187,11 @@
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=138"></script>
+    <script src="script.js?v=147"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>
+
 
 
 

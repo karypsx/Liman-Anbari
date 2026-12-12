@@ -41,6 +41,11 @@ let barcodeScanHandled = false;
 let barcodeApiReady = false;
 let barcodeCurrentProduct = null;
 let barcodeIssueProduct = null;
+let barcodeIssueCart = [];
+let barcodeIssueCartRequestId = "";
+let barcodeIssuePendingRecord = null;
+let barcodeIssueSubmissionPending = false;
+let barcodeIssueBatchMode = false;
 let barcodeReceiptSaving = false;
 const areaMeasurementStorageKey = "liman-area-measurements-v1";
 const areaCloudMigrationKey = `${areaMeasurementStorageKey}-cloud-migrated-v1`;
@@ -1366,6 +1371,7 @@ const issueGoodsDialog = document.getElementById("issue-goods-dialog");
 const issueGoodsForm = document.getElementById("issue-goods-form");
 const issueGoodsSelected = document.getElementById("issue-goods-selected");
 const issueGoodsQuantityInput = document.getElementById("issue-goods-quantity");
+const issueGoodsQuantityField = document.getElementById("issue-goods-quantity-field");
 const issueGoodsDepartmentInput = document.getElementById("issue-goods-department");
 const issueGoodsRecipientInput = document.getElementById("issue-goods-recipient");
 const issueGoodsPurposeInput = document.getElementById("issue-goods-purpose");
@@ -1373,11 +1379,18 @@ const issueGoodsDateInput = document.getElementById("issue-goods-date");
 const issueGoodsFormStatus = document.getElementById("issue-goods-form-status");
 const issueGoodsSubmitButton = document.getElementById("issue-goods-submit");
 const issueGoodsApiUrl = window.APP_CONFIG?.marayWaterApiUrl || "";
+const barcodeCameraCard = document.querySelector(".barcode-camera-card");
 const barcodeCameraStatus = document.getElementById("barcode-camera-status");
 const barcodeScanError = document.getElementById("barcode-scan-error");
 const barcodeScanResult = document.getElementById("barcode-scan-result");
 const barcodeScanAgainButton = document.getElementById("barcode-scan-again");
 const barcodeBackHomeButton = document.getElementById("barcode-back-home");
+const barcodeIssueCartElement = document.getElementById("barcode-issue-cart");
+const barcodeIssueCartList = document.getElementById("barcode-issue-cart-list");
+const barcodeIssueCartCount = document.getElementById("barcode-issue-cart-count");
+const barcodeIssueCartTotal = document.getElementById("barcode-issue-cart-total");
+const barcodeIssueCartSubmitButton = document.getElementById("barcode-issue-cart-submit");
+const barcodeIssueCartClearButton = document.getElementById("barcode-issue-cart-clear");
 const barcodeReceiptDialog = document.getElementById("barcode-receipt-dialog");
 const barcodeReceiptForm = document.getElementById("barcode-receipt-form");
 const barcodeReceiptTitle = document.getElementById("barcode-receipt-title");
@@ -3417,7 +3430,11 @@ async function requestIssueGoodsApi(mode, extra = {}) {
             settled = true;
             cleanup();
             if (error) reject(error);
-            else if (!payload?.ok) reject(new Error(payload?.error || "Mal vermə sorğusu təsdiqlənmədi."));
+            else if (!payload?.ok) {
+                const rejected = new Error(payload?.error || "Mal vermə sorğusu təsdiqlənmədi.");
+                rejected.serverRejected = true;
+                reject(rejected);
+            }
             else resolve(payload);
         };
         const timeout = setTimeout(() => finish(new Error("Serverdən cavab gecikdi. İnterneti yoxlayıb yenidən cəhd edin.")), 20000);
@@ -3591,7 +3608,11 @@ function openIssueGoodsDialog(item, _index, barcodeProduct = null) {
         showActionToast("Mal vermək yalnız administrator hesabı ilə mümkündür.");
         return;
     }
+    barcodeIssueBatchMode = false;
     barcodeIssueProduct = barcodeProduct;
+    issueGoodsQuantityField.hidden = false;
+    issueGoodsQuantityInput.required = true;
+    issueGoodsSubmitButton.textContent = "Təhvil ver →";
     issueGoodsSignatureDataUrl = "";
     clearIssueSignaturePad();
     selectedIssueStockItem = item;
@@ -3809,16 +3830,21 @@ async function submitIssueGoods(event) {
         showActionToast("Mal vermək yalnız administrator hesabı ilə mümkündür.");
         return;
     }
+    const barcodeBatch = barcodeIssueBatchMode;
     if (issueGoodsSaving || !selectedIssueStockItem || !issueGoodsForm.reportValidity()) return;
-    const barcodeIssue = Boolean(barcodeIssueProduct && barcodeIssueProduct.barcode === selectedIssueStockItem["Kod"]);
+    const barcodeIssue = !barcodeBatch && Boolean(barcodeIssueProduct && barcodeIssueProduct.barcode === selectedIssueStockItem["Kod"]);
     const quantity = Number(issueGoodsQuantityInput.value);
     const available = parseIssueQuantity(selectedIssueStockItem["Say"]);
-    if (!Number.isFinite(quantity) || quantity <= 0 || quantity > available) {
+    if (!barcodeBatch && (!Number.isFinite(quantity) || quantity <= 0 || quantity > available)) {
         issueGoodsFormStatus.textContent = `Miqdar 0-dan çox və ${formatIssueQuantity(available)}-dan artıq olmamalıdır.`;
         issueGoodsQuantityInput.focus();
         return;
     }
-    if (barcodeIssue ? !barcodeApiReady : !issueGoodsApiReady) {
+    if (barcodeBatch && !barcodeIssueCart.length) {
+        issueGoodsFormStatus.textContent = "Təhvil siyahısı boşdur. Əvvəl mal skan edib siyahıya əlavə edin.";
+        return;
+    }
+    if (barcodeBatch ? !barcodeApiReady : (barcodeIssue ? !barcodeApiReady : !issueGoodsApiReady)) {
         issueGoodsFormStatus.textContent = "Mal vermə serveri hazır deyil; cədvələ heç nə yazılmadı.";
         return;
     }
@@ -3827,7 +3853,18 @@ async function submitIssueGoods(event) {
         return;
     }
 
-    const record = {
+    const commonRecord = {
+        department: issueGoodsDepartmentInput.value.trim(),
+        recipient: issueGoodsRecipientInput.value.trim(),
+        purpose: issueGoodsPurposeInput.value.trim(),
+        date: issueGoodsDateInput.value || localDateInputValue(),
+        signature: issueGoodsSignatureDataUrl
+    };
+    const record = barcodeBatch && barcodeIssuePendingRecord ? barcodeIssuePendingRecord : barcodeBatch ? {
+        id: barcodeIssueCartRequestId || `bc-batch-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+        ...commonRecord,
+        items: barcodeIssueCart.map(item => ({ barcode: item.barcode, name: item.name, unit: item.unit, quantity: item.quantity }))
+    } : {
         id: `${barcodeIssue ? "bc-issue" : "issue"}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
         code: selectedIssueStockItem["Kod"],
         barcode: barcodeIssue ? barcodeIssueProduct.barcode : undefined,
@@ -3836,15 +3873,18 @@ async function submitIssueGoods(event) {
         sheetRow: selectedIssueStockItem["Cədvəl sətri"],
         unit: selectedIssueStockItem["Ölçü vahidi"],
         quantity,
-        department: issueGoodsDepartmentInput.value.trim(),
-        recipient: issueGoodsRecipientInput.value.trim(),
-        purpose: issueGoodsPurposeInput.value.trim(),
-        date: issueGoodsDateInput.value || localDateInputValue(),
-        signature: issueGoodsSignatureDataUrl
+        ...commonRecord
     };
+    if (barcodeBatch) {
+        barcodeIssueCartRequestId = record.id;
+        if (!barcodeIssueSubmissionPending) {
+            barcodeIssuePendingRecord = record;
+            setBarcodeIssueSubmissionPending(true);
+        }
+    }
     issueGoodsSaving = true;
     issueGoodsSubmitButton.disabled = true;
-    issueGoodsFormStatus.textContent = "Təhvil Google Sheets-ə yazılır…";
+    issueGoodsFormStatus.textContent = barcodeBatch ? "Bütün mallar eyni təhvil kimi Google Sheets-ə yazılır…" : "Təhvil Google Sheets-ə yazılır…";
     try {
         if (!currentAuthUser) throw new Error("Hesabdan çıxmısınız. Yenidən daxil olun.");
         const idToken = await currentAuthUser.getIdToken();
@@ -3852,19 +3892,20 @@ async function submitIssueGoods(event) {
             method: "POST",
             mode: "no-cors",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ action: barcodeIssue ? "barcode-issue" : "issue", record, idToken })
+            body: JSON.stringify({ action: barcodeBatch ? "barcode-issue-batch" : (barcodeIssue ? "barcode-issue" : "issue"), record, idToken })
         });
 
         let confirmed = false;
         let confirmationError = null;
-        for (let attempt = 0; attempt < 4 && !confirmed; attempt++) {
-            if (attempt) await new Promise(resolve => setTimeout(resolve, 450));
+        for (let attempt = 0; attempt < 5 && !confirmed; attempt++) {
+            if (attempt) await new Promise(resolve => setTimeout(resolve, 500));
             try {
-                const result = await requestIssueGoodsApi(barcodeIssue ? "barcode-status" : "status", { requestId: record.id });
+                const result = await requestIssueGoodsApi(barcodeIssue || barcodeBatch ? "barcode-status" : "status", { requestId: record.id });
                 confirmed = result.processed === true;
                 if (result.error) throw new Error(result.error);
             } catch (error) {
                 confirmationError = error;
+                if (error.serverRejected) break;
             }
         }
         if (!confirmed) throw confirmationError || new Error("Server əməliyyatı təsdiqləmədi. Jurnalı yeniləyib yoxlayın.");
@@ -3874,7 +3915,21 @@ async function submitIssueGoods(event) {
         issueGoodsFormStatus.textContent = "";
         issueGoodsSignatureDataUrl = "";
         clearIssueSignaturePad();
-        if (barcodeIssue) {
+        if (barcodeBatch) {
+            setBarcodeIssueSubmissionPending(false);
+            barcodeIssuePendingRecord = null;
+            barcodeIssueCart = [];
+            barcodeIssueCartRequestId = "";
+            barcodeIssueBatchMode = false;
+            barcodeIssueProduct = null;
+            selectedIssueStockItem = null;
+            renderBarcodeIssueCart();
+            barcodeScanResult.hidden = true;
+            barcodeScanAgainButton.hidden = false;
+            barcodeCameraCard.hidden = true;
+            try { await requestIssueGoodsApi("barcode-inventory"); } catch (_) {}
+            showActionToast("Bütün mallar seçdiyiniz işçiyə bir imza ilə təhvil verildi.");
+        } else if (barcodeIssue) {
             barcodeIssueProduct = null;
             showActionToast("Mal təhvil verildi, ştrix-kod qalığı və imzalı paylama jurnalı yeniləndi.");
             await onBarcodeScanSuccessRefresh(record.barcode);
@@ -3882,15 +3937,23 @@ async function submitIssueGoods(event) {
             showActionToast("Mal təhvil verildi, qalıq və paylama jurnalı yeniləndi.");
             await loadIssueGoodsInventory();
         }
+        resetIssueGoodsDialogMode();
         void loadDistributionJournal();
     } catch (error) {
+        if (barcodeBatch && error.serverRejected) {
+            setBarcodeIssueSubmissionPending(false);
+            barcodeIssuePendingRecord = null;
+            barcodeIssueCartRequestId = "";
+        }
         console.error("Mal təhvil verilmədi:", error);
         issueGoodsFormStatus.textContent = error.message || "Mal vermə alınmadı. İnterneti yoxlayıb yenidən cəhd edin.";
         showActionToast(error.message || "Mal vermək olmadı.");
     } finally {
         issueGoodsSaving = false;
-        issueGoodsSubmitButton.disabled = (barcodeIssueProduct ? !barcodeApiReady : !issueGoodsApiReady)
-            || !selectedIssueStockItem || parseIssueQuantity(selectedIssueStockItem["Say"]) <= 0;
+        issueGoodsSubmitButton.disabled = barcodeIssueBatchMode
+            ? (!barcodeApiReady || !barcodeIssueCart.length)
+            : (barcodeIssueProduct ? !barcodeApiReady : !issueGoodsApiReady)
+                || !selectedIssueStockItem || parseIssueQuantity(selectedIssueStockItem["Say"]) <= 0;
     }
 }
 
@@ -3924,11 +3987,13 @@ function openBarcodeInventory() {
     barcodeScanResult.hidden = true;
     barcodeScanAgainButton.hidden = true;
     barcodeScanError.hidden = true;
+    renderBarcodeIssueCart();
     void startBarcodeScan();
 }
 
 async function startBarcodeScan() {
     barcodeScanHandled = false;
+    barcodeCameraCard.hidden = false;
     barcodeScanError.hidden = true;
     barcodeScanError.textContent = "";
     barcodeScanResult.hidden = true;
@@ -3974,6 +4039,7 @@ async function onBarcodeScanSuccess(decodedText) {
     barcodeScanHandled = true;
     const barcode = String(decodedText || "").trim();
     await stopBarcodeScanner();
+    barcodeCameraCard.hidden = true;
     barcodeCameraStatus.textContent = "Kod oxundu";
     try {
         const payload = await requestIssueGoodsApi("barcode-lookup", { barcode });
@@ -3982,7 +4048,9 @@ async function onBarcodeScanSuccess(decodedText) {
         }
         barcodeApiReady = true;
         barcodeCurrentProduct = payload.product || { barcode, name: "", unit: "ədəd", quantity: 0, totalValue: 0, unitCost: 0 };
-        renderBarcodeScanResult(barcodeCurrentProduct);
+        const automaticallyAdded = currentAuthUser?.uid === LIMAN_ADMIN_UID && Boolean(barcodeCurrentProduct.name) && addBarcodeIssueCartItem(barcodeCurrentProduct, 1);
+        renderBarcodeIssueCart();
+        renderBarcodeScanResult(barcodeCurrentProduct, { automaticallyAdded });
     } catch (error) {
         barcodeApiReady = false;
         barcodeScanError.textContent = error.message || "Mal məlumatını almaq olmadı. İnternet bağlantısını yoxlayın.";
@@ -3995,7 +4063,7 @@ function formatBarcodeMoney(value) {
     return new Intl.NumberFormat("az-AZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0) + " ₼";
 }
 
-function renderBarcodeScanResult(product) {
+function renderBarcodeScanResult(product, scanResult = {}) {
     barcodeScanResult.replaceChildren();
     barcodeScanResult.hidden = false;
     barcodeScanAgainButton.hidden = false;
@@ -4014,6 +4082,18 @@ function renderBarcodeScanResult(product) {
     } else {
         details.textContent = "Bu kod hələ yeni sistemdə yoxdur. Mal məlumatını bir dəfə yazıb ilk qalığı əlavə edin.";
     }
+    barcodeScanResult.append(title, code, details);
+
+    if (isKnown) {
+        const quantityInCart = barcodeIssueCart.find(item => item.barcode === product.barcode)?.quantity || 0;
+        const scanStatus = document.createElement("strong");
+        scanStatus.className = scanResult.automaticallyAdded ? "barcode-scan-added" : "barcode-scan-count";
+        scanStatus.textContent = scanResult.automaticallyAdded
+            ? `Bu skanla 1 ${product.unit || "ədəd"} əlavə olundu · siyahıda ${formatIssueQuantity(quantityInCart)} ${product.unit || "ədəd"} var`
+            : `Təhvil siyahısında: ${formatIssueQuantity(quantityInCart)} ${product.unit || "ədəd"}`;
+        barcodeScanResult.append(scanStatus);
+    }
+
     const actions = document.createElement("div");
     actions.className = "barcode-result-actions";
     const receive = document.createElement("button");
@@ -4023,31 +4103,163 @@ function renderBarcodeScanResult(product) {
     receive.disabled = currentAuthUser?.uid !== LIMAN_ADMIN_UID;
     receive.addEventListener("click", openBarcodeReceiptDialog);
     actions.append(receive);
-    if (isKnown) {
-        const issue = document.createElement("button");
-        issue.type = "button";
-        issue.className = "secondary-button barcode-issue-action";
-        issue.textContent = "Təhvil ver";
-        issue.disabled = currentAuthUser?.uid !== LIMAN_ADMIN_UID || Number(product.quantity) <= 0;
-        issue.addEventListener("click", () => {
-            const issueItem = {
-                "Malın Adı": product.name,
-                "Say": String(product.quantity),
-                "Kod": product.barcode,
-                "Ölçü vahidi": product.unit || "ədəd",
-                "Rəf": "Ştrix-kodlu anbar"
-            };
-            openIssueGoodsDialog(issueItem, undefined, product);
-        });
-        actions.append(issue);
-    }
-    barcodeScanResult.append(title, code, details, actions);
+    barcodeScanResult.append(actions);
+
     if (currentAuthUser?.uid !== LIMAN_ADMIN_UID) {
         const notice = document.createElement("small");
         notice.className = "barcode-admin-notice";
         notice.textContent = "Anbara əlavə və təhvil əməliyyatları administrator hesabı ilə edilir.";
         barcodeScanResult.append(notice);
     }
+}
+
+function addBarcodeIssueCartItem(product, quantity) {
+    if (currentAuthUser?.uid !== LIMAN_ADMIN_UID) return false;
+    if (barcodeIssueSubmissionPending) {
+        showActionToast("Əvvəl serverdə gözləyən təhvilin nəticəsini dəqiqləşdirin.");
+        return false;
+    }
+    const existing = barcodeIssueCart.find(item => item.barcode === product.barcode);
+    const available = Number(product.quantity) || 0;
+    const nextQuantity = (existing?.quantity || 0) + quantity;
+    if (nextQuantity > available + 0.0000001) {
+        showActionToast(`Qalıq kifayət etmir. Bu maldan ${formatIssueQuantity(available)} ${product.unit || "ədəd"} var.`);
+        return false;
+    }
+    if (existing) {
+        existing.quantity = nextQuantity;
+        existing.available = available;
+        existing.name = product.name;
+        existing.unit = product.unit || existing.unit || "ədəd";
+    }
+    else {
+        if (barcodeIssueCart.length >= 50) {
+            showActionToast("Bir təhvildə ən çox 50 fərqli mal seçmək olar.");
+            return false;
+        }
+        barcodeIssueCart.push({ barcode: product.barcode, name: product.name, unit: product.unit || "ədəd", quantity, available });
+    }
+    barcodeIssueCartRequestId = "";
+    renderBarcodeIssueCart();
+    showActionToast(`${product.name} · siyahıda ${formatIssueQuantity(nextQuantity)} ${product.unit || "ədəd"}.`);
+    return true;
+}
+
+function renderBarcodeIssueCart() {
+    if (!barcodeIssueCartElement) return;
+    barcodeIssueCartList.replaceChildren();
+    barcodeIssueCartElement.hidden = barcodeIssueCart.length === 0;
+    let totalQuantity = 0;
+    barcodeIssueCart.forEach((item, index) => {
+        totalQuantity += item.quantity;
+        const row = document.createElement("li");
+        row.className = "barcode-issue-cart-item";
+        const copy = document.createElement("div");
+        copy.className = "barcode-issue-cart-copy";
+        const name = document.createElement("strong");
+        name.textContent = item.name;
+        const code = document.createElement("span");
+        code.textContent = `Kod: ${item.barcode}`;
+        copy.append(name, code);
+        const amountWrap = document.createElement("div");
+        amountWrap.className = "barcode-issue-cart-amount";
+        const amount = document.createElement("input");
+        amount.className = "barcode-issue-cart-quantity";
+        amount.type = "number";
+        amount.min = "0.01";
+        amount.step = "any";
+        amount.inputMode = "decimal";
+        amount.max = String(item.available);
+        amount.value = String(item.quantity);
+        amount.setAttribute("aria-label", `${item.name} təhvil miqdarı`);
+        amount.disabled = barcodeIssueSubmissionPending;
+        const unit = document.createElement("span");
+        unit.textContent = item.unit;
+        amountWrap.append(amount, unit);
+        amount.addEventListener("change", () => {
+            const nextQuantity = Number(amount.value);
+            if (!Number.isFinite(nextQuantity) || nextQuantity <= 0 || nextQuantity > item.available) {
+                showActionToast(`Miqdar 0-dan çox və ${formatIssueQuantity(item.available)}-dan artıq olmamalıdır.`);
+                amount.value = String(item.quantity);
+                return;
+            }
+            item.quantity = nextQuantity;
+            barcodeIssueCartRequestId = "";
+            barcodeIssuePendingRecord = null;
+            renderBarcodeIssueCart();
+        });
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "barcode-issue-cart-remove";
+        remove.setAttribute("aria-label", `${item.name} siyahıdan sil`);
+        remove.textContent = "×";
+        remove.disabled = barcodeIssueSubmissionPending;
+        remove.addEventListener("click", () => {
+            if (barcodeIssueSubmissionPending) return;
+            barcodeIssueCart.splice(index, 1);
+            barcodeIssueCartRequestId = "";
+            renderBarcodeIssueCart();
+        });
+        row.append(copy, amountWrap, remove);
+        barcodeIssueCartList.append(row);
+    });
+    barcodeIssueCartCount.textContent = `${barcodeIssueCart.length} fərqli mal`;
+    barcodeIssueCartTotal.textContent = `${formatIssueQuantity(totalQuantity)} vahid`;
+    barcodeIssueCartClearButton.disabled = barcodeIssueSubmissionPending || barcodeIssueCart.length === 0;
+    barcodeIssueCartSubmitButton.disabled = barcodeIssueSubmissionPending || barcodeIssueCart.length === 0 || !barcodeApiReady || currentAuthUser?.uid !== LIMAN_ADMIN_UID;
+}
+
+function setBarcodeIssueSubmissionPending(pending) {
+    barcodeIssueSubmissionPending = Boolean(pending);
+    [issueGoodsDepartmentInput, issueGoodsRecipientInput, issueGoodsPurposeInput, issueGoodsDateInput]
+        .forEach(input => { input.disabled = barcodeIssueSubmissionPending; });
+    barcodeIssueCartClearButton.disabled = barcodeIssueSubmissionPending || barcodeIssueCart.length === 0;
+    renderBarcodeIssueCart();
+}
+
+function openBarcodeIssueBatchDialog() {
+    if (barcodeIssueSubmissionPending || currentAuthUser?.uid !== LIMAN_ADMIN_UID || !barcodeApiReady || !barcodeIssueCart.length) {
+        showActionToast("Təhvil siyahısı boşdur və ya server bağlantısı hazır deyil.");
+        return;
+    }
+    barcodeIssueBatchMode = true;
+    barcodeIssueProduct = null;
+    selectedIssueStockItem = { "Malın Adı": "Bir neçə mal", "Kod": "Ştrix-kodlu səbət", "Say": "1" };
+    issueGoodsForm.reset();
+    issueGoodsSignatureDataUrl = "";
+    clearIssueSignaturePad();
+    issueGoodsQuantityField.hidden = true;
+    issueGoodsQuantityInput.required = false;
+    issueGoodsQuantityInput.value = "";
+    issueGoodsSelected.replaceChildren();
+    const list = document.createElement("ul");
+    list.className = "barcode-batch-review-list";
+    barcodeIssueCart.forEach(item => {
+        const row = document.createElement("li");
+        const name = document.createElement("strong");
+        name.textContent = item.name;
+        const quantity = document.createElement("span");
+        quantity.textContent = `${formatIssueQuantity(item.quantity)} ${item.unit}`;
+        row.append(name, quantity);
+        list.append(row);
+    });
+    const note = document.createElement("span");
+    note.className = "barcode-batch-review-note";
+    note.textContent = `${barcodeIssueCart.length} fərqli mal eyni işçiyə, eyni tarix və imza ilə təhvil veriləcək.`;
+    issueGoodsSelected.append(list, note);
+    issueGoodsDateInput.value = localDateInputValue();
+    issueGoodsFormStatus.textContent = "";
+    issueGoodsSubmitButton.textContent = "Təhvili təsdiqlə →";
+    issueGoodsSubmitButton.disabled = false;
+    issueGoodsDialog.showModal();
+}
+
+function resetIssueGoodsDialogMode() {
+    barcodeIssueBatchMode = false;
+    barcodeIssueProduct = null;
+    issueGoodsQuantityField.hidden = false;
+    issueGoodsQuantityInput.required = true;
+    issueGoodsSubmitButton.textContent = "Təhvil ver →";
 }
 
 function openBarcodeReceiptDialog() {
@@ -5135,6 +5347,14 @@ document.getElementById("area-count-home").addEventListener("click", () => showV
 
 document.getElementById("start-scan").addEventListener("click", startScan);
 document.getElementById("home-barcode-inventory").addEventListener("click", openBarcodeInventory);
+barcodeIssueCartSubmitButton.addEventListener("click", openBarcodeIssueBatchDialog);
+barcodeIssueCartClearButton.addEventListener("click", () => {
+    if (barcodeIssueSubmissionPending) return;
+    barcodeIssueCart = [];
+    barcodeIssueCartRequestId = "";
+    barcodeIssuePendingRecord = null;
+    renderBarcodeIssueCart();
+});
 barcodeScanAgainButton.addEventListener("click", () => void startBarcodeScan());
 barcodeBackHomeButton.addEventListener("click", returnHome);
 barcodeReceiptQuantityInput.addEventListener("input", updateBarcodeReceiptTotal);
@@ -5283,8 +5503,24 @@ issueGoodsSearchInput.addEventListener("input", renderIssueGoodsList);
 issueGoodsRefreshButton.addEventListener("click", () => void loadIssueGoodsInventory());
 dashboardStockValueRefreshButton?.addEventListener("click", () => void loadDashboardStockValue());
 issueGoodsForm.addEventListener("submit", submitIssueGoods);
-issueGoodsCancelButton.addEventListener("click", () => { barcodeIssueProduct = null; issueGoodsDialog.close(); });
-issueGoodsDialogCloseButton.addEventListener("click", () => { barcodeIssueProduct = null; issueGoodsDialog.close(); });
+function closeIssueGoodsDialogFromUser() {
+    if (barcodeIssueBatchMode && barcodeIssueSubmissionPending) {
+        showActionToast("Təhvilin serverdəki nəticəsi yoxlanır. Təsdiqlənənədək siyahını bağlamayın və dəyişməyin.");
+        return;
+    }
+    resetIssueGoodsDialogMode();
+    issueGoodsDialog.close();
+}
+issueGoodsCancelButton.addEventListener("click", closeIssueGoodsDialogFromUser);
+issueGoodsDialogCloseButton.addEventListener("click", closeIssueGoodsDialogFromUser);
+issueGoodsDialog.addEventListener("cancel", event => {
+    if (barcodeIssueBatchMode && barcodeIssueSubmissionPending) {
+        event.preventDefault();
+        showActionToast("Təhvilin serverdəki nəticəsi yoxlanır. Bir az sonra yenidən yoxlayın.");
+        return;
+    }
+    resetIssueGoodsDialogMode();
+});
 issueSignatureCanvas.addEventListener("pointerdown", issueSignaturePointerStart);
 issueSignatureCanvas.addEventListener("pointermove", issueSignaturePointerMove);
 issueSignatureCanvas.addEventListener("pointerup", issueSignaturePointerEnd);

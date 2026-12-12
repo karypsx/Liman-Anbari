@@ -101,7 +101,7 @@ function doPost(e) {
       CacheService.getScriptCache().put("liman-issue:" + issueRequestId, JSON.stringify(result), 21600);
       return output_(result);
     }
-    if (["barcode-register", "barcode-receive", "barcode-issue"].indexOf(data.action) >= 0) {
+    if (["barcode-register", "barcode-receive", "barcode-issue", "barcode-issue-batch"].indexOf(data.action) >= 0) {
       barcodeRequest = true;
       requireIssueAdministrator_(uid);
       issueRequestId = validateBarcodeRequestId_(data.record && data.record.id);
@@ -118,7 +118,8 @@ function doPost(e) {
       let result;
       if (data.action === "barcode-register") result = registerBarcodeProduct_(spreadsheet, data.record);
       else if (data.action === "barcode-receive") result = receiveBarcodeStock_(spreadsheet, data.record);
-      else result = issueBarcodeStock_(spreadsheet, data.record);
+      else if (data.action === "barcode-issue") result = issueBarcodeStock_(spreadsheet, data.record);
+      else result = issueBarcodeStockBatch_(spreadsheet, data.record);
       CacheService.getScriptCache().put("liman-barcode:" + issueRequestId, JSON.stringify(result), 21600);
       return output_(result);
     }
@@ -141,7 +142,8 @@ function doPost(e) {
   } catch (error) {
     const result = { ok: false, processed: false, error: safeErrorMessage_(error) };
     if (issueRequestId) {
-      try { CacheService.getScriptCache().put((barcodeRequest ? "liman-barcode:" : "liman-issue:") + issueRequestId, JSON.stringify(result), 21600); } catch (_) {}
+      const cacheSeconds = barcodeRequest && issueRequestId.indexOf("bc-batch-") === 0 ? 45 : 21600;
+      try { CacheService.getScriptCache().put((barcodeRequest ? "liman-barcode:" : "liman-issue:") + issueRequestId, JSON.stringify(result), cacheSeconds); } catch (_) {}
     }
     return output_(result);
   } finally {
@@ -448,7 +450,7 @@ function validateIssueRequestId_(value) {
 
 function validateBarcodeRequestId_(value) {
   const id = String(value || "").trim();
-  if (!/^bc-(register|receive|issue)-[A-Za-z0-9_-]{8,90}$/.test(id)) throw new Error("Ştrix-kod əməliyyat nömrəsi düzgün deyil.");
+  if (!/^bc-(register|receive|issue|batch)-[A-Za-z0-9_-]{8,90}$/.test(id)) throw new Error("Ştrix-kod əməliyyat nömrəsi düzgün deyil.");
   return id;
 }
 
@@ -756,6 +758,110 @@ function issueBarcodeStock_(spreadsheet, rawRecord) {
   }
   refreshBarcodeProductSummary_(spreadsheet);
   return { ok: true, processed: true, requestId: requestId, remaining: Math.max(0, stock.quantity - quantity) };
+}
+
+function issueBarcodeStockBatch_(spreadsheet, rawRecord) {
+  if (!rawRecord || typeof rawRecord !== "object") throw new Error("Təhvil siyahısı tapılmadı.");
+  const requestId = validateBarcodeRequestId_(rawRecord.id);
+  if (requestId.indexOf("bc-batch-") !== 0) throw new Error("Toplu təhvil əməliyyatının nömrəsi düzgün deyil.");
+  if (!Array.isArray(rawRecord.items) || rawRecord.items.length < 1 || rawRecord.items.length > 50) {
+    throw new Error("Bir təhvildə 1-dən 50-yə qədər fərqli mal olmalıdır.");
+  }
+
+  const suffix = requestId.slice("bc-batch-".length);
+  const movementIds = rawRecord.items.map(function (_item, index) { return requestId + "-" + (index + 1); });
+  const priorMovementRows = movementIds.map(function (id) { return findBarcodeMovementById_(spreadsheet, id); });
+  const alreadyProcessed = priorMovementRows.filter(function (row) { return row > 0; }).length;
+  if (alreadyProcessed === movementIds.length) return { ok: true, processed: true, requestId: requestId };
+  if (alreadyProcessed > 0) throw new Error("Bu əməliyyatın bir hissəsi əvvəl yazılıb. Təkrar göndərməyin; cədvəli yoxlayın.");
+
+  const inventory = getBarcodeInventory_(spreadsheet);
+  const stockByBarcode = new Map(inventory.map(function (item) { return [item.barcode, item]; }));
+  const seen = new Set();
+  const journalRecords = rawRecord.items.map(function (item, index) {
+    if (!item || typeof item !== "object") throw new Error("Təhvil siyahısında mal məlumatı düzgün deyil.");
+    const barcode = validateBarcodeValue_(item.barcode);
+    if (seen.has(barcode)) throw new Error("Eyni ştrix-kod siyahıda təkrarlanıb. Miqdarları birləşdirib yenidən göndərin.");
+    seen.add(barcode);
+    const stock = stockByBarcode.get(barcode);
+    if (!stock) throw new Error("Ştrix-kod qeydiyyatda tapılmadı: " + barcode);
+    if (item.name && normalizeIssueText_(item.name) !== normalizeIssueText_(stock.name)) {
+      throw new Error("Mal məlumatı dəyişib. Səhifəni yeniləyib malları yenidən skan edin.");
+    }
+    if (item.unit && normalizeIssueText_(item.unit) !== normalizeIssueText_(stock.unit)) {
+      throw new Error("Malın ölçü vahidi dəyişib. Səhifəni yeniləyib malları yenidən skan edin.");
+    }
+    const quantity = Number(item.quantity);
+    if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100000000) {
+      throw new Error("“" + stock.name + "” malının miqdarı düzgün deyil.");
+    }
+    if (quantity > stock.quantity + 0.0000001) {
+      throw new Error("“" + stock.name + "” malından qalıq kifayət etmir. Hazırda "
+        + formatIssueNumber_(stock.quantity) + " " + (stock.unit || "vahid") + " var.");
+    }
+    const journalId = "issue-barcode-batch-" + suffix + "-" + (index + 1);
+    return {
+      stock: stock,
+      movementId: movementIds[index],
+      journal: validateIssueRecord_({
+        id: journalId, code: barcode, name: stock.name, unit: stock.unit,
+        quantity: quantity, department: rawRecord.department, recipient: rawRecord.recipient,
+        purpose: rawRecord.purpose, date: rawRecord.date, signature: rawRecord.signature
+      })
+    };
+  });
+
+  const journal = getIssueJournalLayout_(spreadsheet);
+  const appendedJournalIds = [];
+  try {
+    journalRecords.forEach(function (entry) {
+      const stock = entry.stock;
+      const quantity = entry.journal.quantity;
+      const unknownPriceQuantity = Number(stock.unknownPriceQuantity) || 0;
+      const pricedIssueQuantity = Math.max(0, quantity - unknownPriceQuantity);
+      const movement = {
+        id: entry.movementId, barcode: stock.barcode, name: stock.name, unit: stock.unit,
+        movementType: "issue", supplier: "", date: entry.journal.date, quantity: quantity,
+        unitPrice: pricedIssueQuantity > 0 ? stock.unitCost : null,
+        amount: pricedIssueQuantity > 0 ? pricedIssueQuantity * stock.unitCost : null,
+        department: entry.journal.department, recipient: entry.journal.recipient, purpose: entry.journal.purpose
+      };
+      appendBarcodeMovement_(spreadsheet, movement);
+      appendIssueJournalRow_(journal, entry.journal);
+      appendedJournalIds.push(entry.journal.id);
+    });
+  } catch (error) {
+    appendedJournalIds.slice().reverse().forEach(function (id) {
+      try {
+        const rowNumber = findIssueJournalRequestRow_(journal, id);
+        if (!rowNumber) return;
+        const signatureFileId = String(journal.sheet.getRange(rowNumber, journal.signatureFileColumn).getDisplayValue() || "").trim();
+        journal.sheet.getImages().forEach(function (image) {
+          const anchor = image.getAnchorCell();
+          if (anchor.getRow() === rowNumber && anchor.getColumn() === journal.signatureColumn) image.remove();
+        });
+        if (signatureFileId) DriveApp.getFileById(signatureFileId).setTrashed(true);
+        journal.sheet.deleteRow(rowNumber);
+      } catch (rollbackError) { console.error("Toplu təhvil jurnalının geri qaytarılması alınmadı:", rollbackError); }
+    });
+    movementIds.slice().reverse().forEach(function (id) {
+      try {
+        const rowNumber = findBarcodeMovementById_(spreadsheet, id);
+        if (rowNumber) getBarcodeMovementSheet_(spreadsheet).deleteRow(rowNumber);
+      } catch (rollbackError) { console.error("Toplu ştrix-kod hərəkətinin geri qaytarılması alınmadı:", rollbackError); }
+    });
+    try { SpreadsheetApp.flush(); } catch (_) {}
+    throw error;
+  }
+
+  const updatedByBarcode = new Map(getBarcodeInventory_(spreadsheet).map(function (item) { return [item.barcode, item]; }));
+  return {
+    ok: true, processed: true, requestId: requestId,
+    items: journalRecords.map(function (entry) {
+      const updated = updatedByBarcode.get(entry.stock.barcode);
+      return { barcode: entry.stock.barcode, remaining: updated ? updated.quantity : 0 };
+    })
+  };
 }
 
 function getIssueStockLayout_(spreadsheet) {
