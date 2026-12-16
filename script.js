@@ -1410,17 +1410,6 @@ const barcodeReceiptCloseButton = document.getElementById("barcode-receipt-close
 const barcodeReceiptCancelButton = document.getElementById("barcode-receipt-cancel");
 const issueGoodsDialogCloseButton = document.getElementById("issue-goods-dialog-close");
 const issueGoodsCancelButton = document.getElementById("issue-goods-cancel");
-const issueSignatureDialog = document.getElementById("issue-signature-dialog");
-const issueSignatureCanvas = document.getElementById("issue-signature-canvas");
-const issueSignatureContext = issueSignatureCanvas?.getContext("2d");
-const issueSignatureStatus = document.getElementById("issue-signature-status");
-const issueSignatureClearButton = document.getElementById("issue-signature-clear");
-const issueSignatureConfirmButton = document.getElementById("issue-signature-confirm");
-const issueSignatureCloseButton = document.getElementById("issue-signature-close");
-let issueGoodsSignatureDataUrl = "";
-let issueSignaturePointerDown = false;
-let issueGoodsSignatureDrawn = false;
-let issueGoodsDialogTemporarilyClosed = false;
 const actionToast = document.getElementById("action-toast");
 let actionToastTimer;
 const scanError = document.getElementById("scan-error");
@@ -3505,104 +3494,6 @@ function renderIssueGoodsList() {
     });
 }
 
-function issueSignaturePoint(event) {
-    const bounds = issueSignatureCanvas.getBoundingClientRect();
-    return {
-        x: (event.clientX - bounds.left) * issueSignatureCanvas.width / bounds.width,
-        y: (event.clientY - bounds.top) * issueSignatureCanvas.height / bounds.height
-    };
-}
-
-function clearIssueSignaturePad() {
-    if (!issueSignatureContext) return;
-    issueSignatureContext.clearRect(0, 0, issueSignatureCanvas.width, issueSignatureCanvas.height);
-    issueSignatureContext.fillStyle = "#ffffff";
-    issueSignatureContext.fillRect(0, 0, issueSignatureCanvas.width, issueSignatureCanvas.height);
-    issueSignatureContext.strokeStyle = "#17231c";
-    issueSignatureContext.lineWidth = 9;
-    issueSignatureContext.lineCap = "round";
-    issueSignatureContext.lineJoin = "round";
-    issueGoodsSignatureDrawn = false;
-    issueSignatureConfirmButton.disabled = true;
-    issueSignatureStatus.textContent = "";
-}
-
-function openIssueSignatureDialog() {
-    clearIssueSignaturePad();
-    if (issueGoodsDialog.open) {
-        issueGoodsDialogTemporarilyClosed = true;
-        issueGoodsDialog.close();
-    }
-    issueSignatureDialog.showModal();
-    try { screen.orientation?.lock?.("landscape")?.catch(() => {}); } catch (_) {}
-}
-
-function createCroppedIssueSignatureDataUrl() {
-    const source = issueSignatureContext.getImageData(0, 0, issueSignatureCanvas.width, issueSignatureCanvas.height);
-    let minX = issueSignatureCanvas.width;
-    let minY = issueSignatureCanvas.height;
-    let maxX = -1;
-    let maxY = -1;
-    for (let y = 0; y < issueSignatureCanvas.height; y++) {
-        for (let x = 0; x < issueSignatureCanvas.width; x++) {
-            const pixel = (y * issueSignatureCanvas.width + x) * 4;
-            if (source.data[pixel] < 245 || source.data[pixel + 1] < 245 || source.data[pixel + 2] < 245) {
-                minX = Math.min(minX, x);
-                minY = Math.min(minY, y);
-                maxX = Math.max(maxX, x);
-                maxY = Math.max(maxY, y);
-            }
-        }
-    }
-    if (maxX < minX || maxY < minY) return "";
-
-    const left = Math.max(0, minX - 32);
-    const top = Math.max(0, minY - 24);
-    const right = Math.min(issueSignatureCanvas.width, maxX + 33);
-    const bottom = Math.min(issueSignatureCanvas.height, maxY + 25);
-    const cropWidth = right - left;
-    const cropHeight = bottom - top;
-    const cropped = document.createElement("canvas");
-    cropped.width = 500;
-    cropped.height = 100;
-    const croppedContext = cropped.getContext("2d");
-    croppedContext.fillStyle = "#ffffff";
-    croppedContext.fillRect(0, 0, cropped.width, cropped.height);
-    const scale = Math.min(460 / cropWidth, 78 / cropHeight);
-    const drawWidth = cropWidth * scale;
-    const drawHeight = cropHeight * scale;
-    croppedContext.drawImage(issueSignatureCanvas, left, top, cropWidth, cropHeight,
-        (cropped.width - drawWidth) / 2, (cropped.height - drawHeight) / 2, drawWidth, drawHeight);
-    return cropped.toDataURL("image/png");
-}
-
-function issueSignaturePointerStart(event) {
-    if (!issueSignatureContext) return;
-    event.preventDefault();
-    issueSignaturePointerDown = true;
-    issueSignatureCanvas.setPointerCapture(event.pointerId);
-    const point = issueSignaturePoint(event);
-    issueSignatureContext.beginPath();
-    issueSignatureContext.moveTo(point.x, point.y);
-    issueSignatureContext.lineTo(point.x + 0.1, point.y + 0.1);
-    issueSignatureContext.stroke();
-    issueGoodsSignatureDrawn = true;
-    issueSignatureConfirmButton.disabled = false;
-}
-
-function issueSignaturePointerMove(event) {
-    if (!issueSignaturePointerDown || !issueSignatureContext) return;
-    event.preventDefault();
-    const point = issueSignaturePoint(event);
-    issueSignatureContext.lineTo(point.x, point.y);
-    issueSignatureContext.stroke();
-}
-
-function issueSignaturePointerEnd(event) {
-    issueSignaturePointerDown = false;
-    if (issueSignatureCanvas.hasPointerCapture(event.pointerId)) issueSignatureCanvas.releasePointerCapture(event.pointerId);
-}
-
 function openIssueGoodsDialog(item, _index, barcodeProduct = null) {
     if (currentAuthUser?.uid !== LIMAN_ADMIN_UID) {
         showActionToast("Mal vermək yalnız administrator hesabı ilə mümkündür.");
@@ -3613,8 +3504,6 @@ function openIssueGoodsDialog(item, _index, barcodeProduct = null) {
     issueGoodsQuantityField.hidden = false;
     issueGoodsQuantityInput.required = true;
     issueGoodsSubmitButton.textContent = "Təhvil ver →";
-    issueGoodsSignatureDataUrl = "";
-    clearIssueSignaturePad();
     selectedIssueStockItem = item;
     const available = parseIssueQuantity(item["Say"]);
     issueGoodsSelected.replaceChildren();
@@ -3848,17 +3737,11 @@ async function submitIssueGoods(event) {
         issueGoodsFormStatus.textContent = "Mal vermə serveri hazır deyil; cədvələ heç nə yazılmadı.";
         return;
     }
-    if (!issueGoodsSignatureDataUrl) {
-        openIssueSignatureDialog();
-        return;
-    }
-
     const commonRecord = {
         department: issueGoodsDepartmentInput.value.trim(),
         recipient: issueGoodsRecipientInput.value.trim(),
         purpose: issueGoodsPurposeInput.value.trim(),
-        date: issueGoodsDateInput.value || localDateInputValue(),
-        signature: issueGoodsSignatureDataUrl
+        date: issueGoodsDateInput.value || localDateInputValue()
     };
     const record = barcodeBatch && barcodeIssuePendingRecord ? barcodeIssuePendingRecord : barcodeBatch ? {
         id: barcodeIssueCartRequestId || `bc-batch-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
@@ -3913,8 +3796,6 @@ async function submitIssueGoods(event) {
         issueGoodsDialog.close();
         issueGoodsForm.reset();
         issueGoodsFormStatus.textContent = "";
-        issueGoodsSignatureDataUrl = "";
-        clearIssueSignaturePad();
         if (barcodeBatch) {
             setBarcodeIssueSubmissionPending(false);
             barcodeIssuePendingRecord = null;
@@ -3928,10 +3809,10 @@ async function submitIssueGoods(event) {
             barcodeScanAgainButton.hidden = false;
             barcodeCameraCard.hidden = true;
             try { await requestIssueGoodsApi("barcode-inventory"); } catch (_) {}
-            showActionToast("Bütün mallar seçdiyiniz işçiyə bir imza ilə təhvil verildi.");
+            showActionToast("Bütün mallar seçdiyiniz işçiyə təhvil verildi.");
         } else if (barcodeIssue) {
             barcodeIssueProduct = null;
-            showActionToast("Mal təhvil verildi, ştrix-kod qalığı və imzalı paylama jurnalı yeniləndi.");
+            showActionToast("Mal təhvil verildi, ştrix-kod qalığı və paylama jurnalı yeniləndi.");
             await onBarcodeScanSuccessRefresh(record.barcode);
         } else {
             showActionToast("Mal təhvil verildi, qalıq və paylama jurnalı yeniləndi.");
@@ -4226,8 +4107,6 @@ function openBarcodeIssueBatchDialog() {
     barcodeIssueProduct = null;
     selectedIssueStockItem = { "Malın Adı": "Bir neçə mal", "Kod": "Ştrix-kodlu səbət", "Say": "1" };
     issueGoodsForm.reset();
-    issueGoodsSignatureDataUrl = "";
-    clearIssueSignaturePad();
     issueGoodsQuantityField.hidden = true;
     issueGoodsQuantityInput.required = false;
     issueGoodsQuantityInput.value = "";
@@ -4245,7 +4124,7 @@ function openBarcodeIssueBatchDialog() {
     });
     const note = document.createElement("span");
     note.className = "barcode-batch-review-note";
-    note.textContent = `${barcodeIssueCart.length} fərqli mal eyni işçiyə, eyni tarix və imza ilə təhvil veriləcək.`;
+    note.textContent = `${barcodeIssueCart.length} fərqli mal eyni işçiyə və eyni tarixlə təhvil veriləcək.`;
     issueGoodsSelected.append(list, note);
     issueGoodsDateInput.value = localDateInputValue();
     issueGoodsFormStatus.textContent = "";
@@ -5521,42 +5400,6 @@ issueGoodsDialog.addEventListener("cancel", event => {
     }
     resetIssueGoodsDialogMode();
 });
-issueSignatureCanvas.addEventListener("pointerdown", issueSignaturePointerStart);
-issueSignatureCanvas.addEventListener("pointermove", issueSignaturePointerMove);
-issueSignatureCanvas.addEventListener("pointerup", issueSignaturePointerEnd);
-issueSignatureCanvas.addEventListener("pointercancel", issueSignaturePointerEnd);
-issueSignatureClearButton.addEventListener("click", clearIssueSignaturePad);
-issueSignatureCloseButton.addEventListener("click", () => issueSignatureDialog.close());
-issueSignatureConfirmButton.addEventListener("click", () => {
-    if (!issueGoodsSignatureDrawn) {
-        issueSignatureStatus.textContent = "Əvvəl imza çəkin.";
-        return;
-    }
-    issueGoodsSignatureDataUrl = createCroppedIssueSignatureDataUrl();
-    if (!issueGoodsSignatureDataUrl) {
-        issueSignatureStatus.textContent = "İmza seçilmədi. Yenidən çəkin.";
-        return;
-    }
-    issueSignatureDialog.close();
-    if (issueGoodsDialogTemporarilyClosed && !issueGoodsDialog.open) issueGoodsDialog.showModal();
-    issueGoodsForm.requestSubmit();
-});
-issueSignatureDialog.addEventListener("close", () => {
-    issueSignaturePointerDown = false;
-    try { screen.orientation?.unlock?.(); } catch (_) {}
-    if (issueGoodsDialogTemporarilyClosed) {
-        issueGoodsDialogTemporarilyClosed = false;
-        if (!issueGoodsSignatureDataUrl && !issueGoodsDialog.open) issueGoodsDialog.showModal();
-    }
-});
-[issueGoodsQuantityInput, issueGoodsDepartmentInput, issueGoodsRecipientInput, issueGoodsPurposeInput, issueGoodsDateInput].forEach(input => {
-    input.addEventListener("input", () => {
-        if (!issueGoodsSignatureDataUrl) return;
-        issueGoodsSignatureDataUrl = "";
-        issueGoodsFormStatus.textContent = "Məlumat dəyişdi. Təhvili təsdiqləmək üçün yenidən imza lazımdır.";
-    });
-});
-
 loginPlaceholder.addEventListener("click", function () {
     if (!firebaseAuth) {
         showActionToast("Hesab xidməti açıla bilmədi. Səhifəni yeniləyin.");
@@ -7054,9 +6897,9 @@ distributionMonthlyReportDownloadButton.addEventListener("click", async () => {
         }
         await downloadMonthlyDistributionWorkbook(records, monthKey, signaturePayload.signatures || []);
         distributionMonthlyReportStatus.textContent = currentAuthUser
-            ? `${monthlyReportLabel(monthKey)} paylama hesabatı imzalarla Excel kimi endirildi.`
+            ? `${monthlyReportLabel(monthKey)} paylama hesabatı mövcud imza şəkilləri ilə Excel kimi endirildi.`
             : "Hesabat endirildi. İmza şəkilləri üçün tətbiqə daxil olun.";
-        showActionToast(currentAuthUser ? "Paylama hesabatı imzalarla Excel kimi endirildi." : "Hesabat Excel kimi endirildi.");
+        showActionToast(currentAuthUser ? "Paylama Excel hesabatı endirildi." : "Hesabat Excel kimi endirildi.");
     } catch (error) {
         distributionMonthlyReportStatus.textContent = error.message || "Excel hesabatını yaratmaq olmadı.";
         showActionToast(error.message || "Excel hesabatını yaratmaq olmadı.");
@@ -7236,7 +7079,7 @@ async function toggleDistributionEntryPreview(row, entry, preview) {
     try {
         const signature = await getDistributionSignatureBase64(row);
         if (!signature) {
-            status.textContent = "Bu təhvil qeydi üçün imza tapılmadı.";
+            status.textContent = "Bu qeyddə saxlanmış imza yoxdur.";
             return;
         }
         const image = document.createElement("img");
@@ -7269,7 +7112,7 @@ function renderFilteredDistribution() {
         entry.setAttribute("role", "button");
         entry.setAttribute("tabindex", "0");
         entry.setAttribute("aria-expanded", "false");
-        entry.title = "İstifadə məqsədi və imzanı görmək üçün basın";
+        entry.title = "İstifadə məqsədini və varsa əvvəlki imzanı görmək üçün basın";
         const top = document.createElement("div");
         top.className = "distribution-entry-top";
         const item = document.createElement("div");

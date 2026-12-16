@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#edf0f5">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-    <link rel="stylesheet" href="style.css?v=240">
+    <link rel="stylesheet" href="style.css?v=241">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -812,12 +812,12 @@
                     <p class="about-kicker">ANBAR İDARƏETMƏ PLATFORMASI</p>
                     <h2>Liman Anbarı</h2>
                     <p class="about-intro">Anbar ehtiyatlarından sahə qeydlərinə, paylamadan gündəlik xatırlatmalara qədər əsas iş prosesləri bir mərkəzdə.</p>
-                <div class="about-hero-meta"><span class="about-version">VERSİYA <strong>2.5.1</strong></span><span class="about-meta-caption">Bakı · Azərbaycan</span></div>
+                <div class="about-hero-meta"><span class="about-version">VERSİYA <strong>2.5.2</strong></span><span class="about-meta-caption">Bakı · Azərbaycan</span></div>
                 </div>
                 <section class="about-feature-section" aria-labelledby="about-features-title">
                     <div class="about-section-heading"><div><span class="about-label">İŞ AXINLARI</span><h3 id="about-features-title">Tətbiqin imkanları</h3></div><span class="about-feature-count">13 <small>İMKAN</small></span></div>
                     <div class="about-feature-grid">
-                        <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">▥</span><div><h4>Ştrix-kodla mal qəbulu</h4><p>Məhsul kodunu telefonla oxudun, yeni malı qeyd edin, tanınan mala giriş əlavə edin və imza ilə təhvil verin.</p></div></article>
+                        <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">▥</span><div><h4>Ştrix-kodla mal qəbulu</h4><p>Məhsul kodunu telefonla oxudun, yeni malı qeyd edin, tanınan mala giriş əlavə edin və anbar hərəkətini izləyin.</p></div></article>
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">⌗</span><div><h4>QR ilə rəf axtarışı</h4><p>Rəf kodunu skan edin, mal adlarını, kodları, yerləşdiyi yeri və mövcud qalığı tapın.</p></div></article>
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">⌕</span><div><h4>Stok siyahısı və axtarış</h4><p>Anbar mallarına baxın, ad və kodla axtarın, mövcud qalıqları yoxlayın.</p></div></article>
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">↗</span><div><h4>Mal təhvili və paylama jurnalı</h4><p>Miqdar, şöbə, alan şəxs və tarixlə təhvili qeyd edin; paylama tarixçəsini axtarıb izləyin.</p></div></article>
@@ -834,7 +834,7 @@
                 </section>
                 <div class="about-details">
                     <div class="about-detail"><span class="about-detail-icon" aria-hidden="true">✦</span><div><span class="about-label">HAZIRLANMA İLİ</span><strong>2026</strong></div></div>
-                    <div class="about-detail"><span class="about-detail-icon" aria-hidden="true">↻</span><div><span class="about-label">SON YENİLƏNMƏ</span><strong>11 dekabr 2026</strong></div></div>
+                    <div class="about-detail"><span class="about-detail-icon" aria-hidden="true">↻</span><div><span class="about-label">SON YENİLƏNMƏ</span><strong>17 dekabr 2026</strong></div></div>
                     <div class="about-detail"><span class="about-detail-icon" aria-hidden="true">♙</span><div><span class="about-label">HAZIRLAYAN</span><strong>Ceyhun</strong></div></div>
                     <div class="about-purpose"><span class="about-label">MƏQSƏD</span><p>Anbar və sahə əməliyyatlarını aydın, əlçatan və vahid iş mühitində idarə etməyə kömək etmək.</p></div>
                 </div>
@@ -1166,28 +1166,13 @@
             <div class="issue-goods-dialog-actions"><button id="barcode-receipt-cancel" class="secondary-button" type="button">Ləğv et</button><button id="barcode-receipt-submit" class="primary-button" type="submit">Yadda saxla <span aria-hidden="true">→</span></button></div>
         </form>
     </dialog>
-    <dialog id="issue-signature-dialog" class="issue-signature-dialog" aria-labelledby="issue-signature-title">
-        <section class="issue-signature-panel">
-            <header class="issue-signature-header">
-                <div><span class="issue-goods-dialog-kicker">TƏHVİL İMZASI</span><h2 id="issue-signature-title">İmza çəkin</h2></div>
-                <button id="issue-signature-close" class="issue-goods-dialog-close" type="button" aria-label="Pəncərəni bağla">×</button>
-            </header>
-            <p class="issue-signature-help">Aşağıdakı ağ sahəyə barmaqla və ya siçanla imza çəkin.</p>
-            <canvas id="issue-signature-canvas" class="issue-signature-canvas" width="960" height="300" aria-label="İmza çəkmək üçün ağ sahə"></canvas>
-            <p id="issue-signature-status" class="issue-signature-status" role="status" aria-live="polite"></p>
-            <div class="issue-signature-actions">
-                <button id="issue-signature-clear" class="secondary-button" type="button">Təmizlə</button>
-                <button id="issue-signature-confirm" class="primary-button" type="button" disabled>Təsdiqlə <span aria-hidden="true">→</span></button>
-            </div>
-        </section>
-    </dialog>
     <script src="app-config.js?v=10"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=147"></script>
+    <script src="script.js?v=148"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>
