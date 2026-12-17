@@ -1422,6 +1422,10 @@ const accountLogoutMenu = document.getElementById("account-logout-menu");
 const accountLogoutButton = document.getElementById("account-logout-button");
 const appMenu = document.getElementById("app-menu");
 const menuBackdrop = document.getElementById("menu-backdrop");
+const mobileBottomNav = document.getElementById("mobile-bottom-nav");
+const themeToggle = document.getElementById("theme-toggle");
+const themeToggleIcon = themeToggle?.querySelector(".theme-toggle-icon");
+const desktopSidebarQuery = window.matchMedia("(min-width: 1200px)");
 const accountLoginForm = document.getElementById("account-login-form");
 const accountNameField = document.getElementById("account-name-field");
 const accountNameInput = document.getElementById("account-name");
@@ -1437,6 +1441,41 @@ const loginPlaceholderLabel = document.getElementById("login-placeholder-label")
 const homeRotatingCards = Array.from(document.querySelectorAll(".home-lists-grid > section"));
 let homeCardRotationIndex = 0;
 let homeCardRotationTimer = null;
+
+function applyTheme(theme) {
+    const normalizedTheme = theme === "dark" ? "dark" : "light";
+    document.body.dataset.theme = normalizedTheme;
+    const darkMode = normalizedTheme === "dark";
+    if (themeToggle) {
+        themeToggle.setAttribute("aria-pressed", String(darkMode));
+        themeToggle.setAttribute("aria-label", darkMode ? "Açıq rejimə keç" : "Tünd rejimə keç");
+        themeToggle.title = darkMode ? "Açıq rejimə keç" : "Tünd rejimə keç";
+    }
+    if (themeToggleIcon) themeToggleIcon.textContent = darkMode ? "☀" : "☾";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", darkMode ? "#111214" : "#f4f5f6");
+}
+
+let savedTheme = "light";
+try { savedTheme = localStorage.getItem("liman-theme-mode") || "light"; } catch (_) {}
+applyTheme(savedTheme);
+themeToggle?.addEventListener("click", () => {
+    const nextTheme = document.body.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(nextTheme);
+    try { localStorage.setItem("liman-theme-mode", nextTheme); } catch (_) {}
+});
+
+function syncMenuLayout() {
+    const desktopSidebar = desktopSidebarQuery.matches;
+    appMenu.hidden = !desktopSidebar;
+    menuBackdrop.hidden = true;
+    menuToggle.setAttribute("aria-expanded", "false");
+    menuToggle.setAttribute("aria-label", "Menyunu aç");
+    document.getElementById("mobile-bottom-more")?.setAttribute("aria-expanded", "false");
+    if (document.body.classList.contains("home-screen")) startHomeCardRotation();
+}
+syncMenuLayout();
+if (desktopSidebarQuery.addEventListener) desktopSidebarQuery.addEventListener("change", syncMenuLayout);
+else desktopSidebarQuery.addListener(syncMenuLayout);
 
 function activateHomeCard(index) {
     homeCardRotationIndex = index;
@@ -1458,13 +1497,11 @@ function stopHomeCardRotation() {
 function startHomeCardRotation() {
     stopHomeCardRotation();
     if (!homeRotatingCards.length) return;
-    activateHomeCard(0);
-    if (homeRotatingCards.length < 2) return;
-
-    homeCardRotationTimer = window.setInterval(() => {
-        if (!document.body.classList.contains("home-screen") || document.hidden) return;
-        activateHomeCard((homeCardRotationIndex + 1) % homeRotatingCards.length);
-    }, 5000);
+    homeRotatingCards.forEach(card => {
+        card.classList.add("home-card-active");
+        card.setAttribute("aria-hidden", "false");
+        card.inert = false;
+    });
 }
 
 document.body.classList.add("home-screen");
@@ -1476,10 +1513,11 @@ startHomeCardRotation();
 });
 
 function closeMenu() {
-    appMenu.hidden = true;
+    appMenu.hidden = !desktopSidebarQuery.matches;
     menuBackdrop.hidden = true;
     menuToggle.setAttribute("aria-expanded", "false");
     menuToggle.setAttribute("aria-label", "Menyunu aç");
+    document.getElementById("mobile-bottom-more")?.setAttribute("aria-expanded", "false");
 }
 
 function showActionToast(message) {
@@ -1536,16 +1574,26 @@ function openAccountPage(mode = "login") {
 }
 
 menuToggle.addEventListener("click", function () {
+    if (desktopSidebarQuery.matches) return;
     const opening = appMenu.hidden;
     appMenu.hidden = !opening;
     menuBackdrop.hidden = !opening;
     menuToggle.setAttribute("aria-expanded", String(opening));
     menuToggle.setAttribute("aria-label", opening ? "Menyunu bağla" : "Menyunu aç");
+    document.getElementById("mobile-bottom-more")?.setAttribute("aria-expanded", String(opening));
 });
 
 menuBackdrop.addEventListener("click", closeMenu);
 
 appMenu.addEventListener("click", function (event) {
+    const actionButton = event.target.closest("[data-menu-action-target]");
+    if (actionButton) {
+        const target = document.getElementById(actionButton.dataset.menuActionTarget);
+        closeMenu();
+        target?.click();
+        return;
+    }
+
     const inactiveButton = event.target.closest("[data-menu-inactive]");
     if (inactiveButton) {
         closeMenu();
@@ -1577,6 +1625,23 @@ appMenu.addEventListener("click", function (event) {
     if (targetView === "approvals") void loadRegistrationRequests();
 });
 
+mobileBottomNav?.addEventListener("click", function (event) {
+    const button = event.target.closest("button");
+    if (!button) return;
+    event.stopPropagation();
+    if (button.id === "mobile-bottom-more") {
+        menuToggle.click();
+        return;
+    }
+    const view = button.dataset.mobileMenuView;
+    if (view) {
+        appMenu.querySelector(`[data-menu-view="${view}"]`)?.click();
+        return;
+    }
+    const target = document.getElementById(button.dataset.mobileMenuActionTarget || "");
+    target?.click();
+});
+
 document.addEventListener("click", function (event) {
     if (!event.target.closest(".app-menu-wrap")) closeMenu();
 });
@@ -1588,6 +1653,13 @@ document.addEventListener("keydown", function (event) {
 function showView(view) {
     document.title = view === "english-practice" ? "Word Shuffle" : "Liman Anbarı";
     if (view === "approvals" && currentAuthUser?.uid !== LIMAN_ADMIN_UID) view = "home";
+    const mobileNavView = view === "barcode" ? "scan" : view;
+    mobileBottomNav?.querySelectorAll("[data-mobile-nav-view]").forEach(button => {
+        const active = button.dataset.mobileNavView === mobileNavView;
+        button.classList.toggle("is-active", active);
+        if (active) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+    });
     if (view === "barcode") void stopScanner();
     else void stopBarcodeScanner();
     if (view === "home") startHomeCardRotation();
