@@ -96,6 +96,7 @@ const warehousePlanView = document.getElementById("warehouse-plan-view");
 const monthlyReportView = document.getElementById("monthly-report-view");
 const distributionMonthlyReportView = document.getElementById("distribution-monthly-report-view");
 const todayBalanceReportView = document.getElementById("today-balance-report-view");
+const fuelOilView = document.getElementById("fuel-oil-view");
 const aboutView = document.getElementById("about-view");
 const remindersView = document.getElementById("reminders-view");
 const approvalView = document.getElementById("approval-view");
@@ -1299,6 +1300,143 @@ const monthlyReportMonthSelect = document.getElementById("monthly-report-month")
 const monthlyReportRefreshButton = document.getElementById("monthly-report-refresh");
 const monthlyReportDownloadButton = document.getElementById("monthly-report-download");
 const monthlyReportStatus = document.getElementById("monthly-report-status");
+
+const homeCalculator = document.getElementById("home-calculator");
+const homeCalculatorDisplay = document.getElementById("home-calculator-display");
+const homeCalculatorExpression = document.getElementById("home-calculator-expression");
+let homeCalculatorCurrent = "0";
+let homeCalculatorStored = null;
+let homeCalculatorOperator = null;
+let homeCalculatorWaiting = false;
+let homeCalculatorPreviousExpression = "";
+
+function renderHomeCalculator() {
+    if (!homeCalculatorDisplay) return;
+    homeCalculatorDisplay.textContent = homeCalculatorCurrent;
+    homeCalculatorDisplay.title = homeCalculatorCurrent;
+    if (homeCalculatorExpression) {
+        const operatorSymbol = { "+": "+", "-": "−", "*": "×", "/": "÷" }[homeCalculatorOperator];
+        homeCalculatorExpression.textContent = homeCalculatorOperator && homeCalculatorStored !== null
+            ? `${homeCalculatorStored} ${operatorSymbol}${homeCalculatorWaiting ? "" : ` ${homeCalculatorCurrent}`}`
+            : homeCalculatorPreviousExpression;
+    }
+}
+
+function calculateHomeCalculator(left, right, operator) {
+    if (operator === "+") return left + right;
+    if (operator === "-") return left - right;
+    if (operator === "*") return left * right;
+    if (operator === "/") return right === 0 ? null : left / right;
+    return right;
+}
+
+function handleHomeCalculatorKey(key) {
+    if (!homeCalculatorDisplay) return;
+    if (/^\d$/.test(key)) {
+        if (homeCalculatorWaiting || homeCalculatorCurrent === "Xəta") {
+            homeCalculatorCurrent = key;
+            homeCalculatorWaiting = false;
+            if (!homeCalculatorOperator) homeCalculatorPreviousExpression = "";
+        } else homeCalculatorCurrent = homeCalculatorCurrent === "0" ? key : homeCalculatorCurrent + key;
+        renderHomeCalculator();
+        return;
+    }
+    if (key === ".") {
+        if (homeCalculatorWaiting || homeCalculatorCurrent === "Xəta") {
+            homeCalculatorCurrent = "0.";
+            homeCalculatorWaiting = false;
+            if (!homeCalculatorOperator) homeCalculatorPreviousExpression = "";
+        } else if (!homeCalculatorCurrent.includes(".")) homeCalculatorCurrent += ".";
+        renderHomeCalculator();
+        return;
+    }
+    if (key === "clear") {
+        homeCalculatorCurrent = "0";
+        homeCalculatorStored = null;
+        homeCalculatorOperator = null;
+        homeCalculatorWaiting = false;
+        homeCalculatorPreviousExpression = "";
+        renderHomeCalculator();
+        return;
+    }
+    if (key === "backspace") {
+        if (!homeCalculatorWaiting) {
+            homeCalculatorCurrent = homeCalculatorCurrent.length > 1 ? homeCalculatorCurrent.slice(0, -1) : "0";
+            if (homeCalculatorCurrent === "-" || homeCalculatorCurrent === "") homeCalculatorCurrent = "0";
+        }
+        renderHomeCalculator();
+        return;
+    }
+    if (key === "sign") {
+        if (homeCalculatorCurrent !== "0" && homeCalculatorCurrent !== "Xəta") {
+            homeCalculatorCurrent = homeCalculatorCurrent.startsWith("-") ? homeCalculatorCurrent.slice(1) : `-${homeCalculatorCurrent}`;
+        }
+        homeCalculatorWaiting = false;
+        renderHomeCalculator();
+        return;
+    }
+    if (["+", "-", "*", "/"].includes(key)) {
+        const currentValue = Number(homeCalculatorCurrent);
+        if (homeCalculatorOperator && homeCalculatorStored !== null && !homeCalculatorWaiting) {
+            const intermediate = calculateHomeCalculator(homeCalculatorStored, currentValue, homeCalculatorOperator);
+            if (intermediate === null || !Number.isFinite(intermediate)) {
+                homeCalculatorCurrent = "Xəta";
+                homeCalculatorStored = null;
+                homeCalculatorOperator = null;
+                homeCalculatorWaiting = true;
+                renderHomeCalculator();
+                return;
+            }
+            homeCalculatorCurrent = String(Number(intermediate.toPrecision(11)));
+        }
+        homeCalculatorStored = Number(homeCalculatorCurrent);
+        homeCalculatorOperator = key;
+        homeCalculatorWaiting = true;
+        renderHomeCalculator();
+        return;
+    }
+    if (key === "=" && homeCalculatorOperator && homeCalculatorStored !== null) {
+        const leftValue = homeCalculatorStored;
+        const rightValue = Number(homeCalculatorCurrent);
+        const operatorSymbol = { "+": "+", "-": "−", "*": "×", "/": "÷" }[homeCalculatorOperator];
+        const result = calculateHomeCalculator(leftValue, rightValue, homeCalculatorOperator);
+        homeCalculatorCurrent = result === null || !Number.isFinite(result) ? "Xəta" : String(Number(result.toPrecision(11)));
+        homeCalculatorPreviousExpression = `${leftValue} ${operatorSymbol} ${rightValue} =`;
+        homeCalculatorStored = null;
+        homeCalculatorOperator = null;
+        homeCalculatorWaiting = true;
+        renderHomeCalculator();
+    }
+}
+
+homeCalculator?.addEventListener("click", event => {
+    const button = event.target.closest("[data-calculator-key]");
+    if (button) handleHomeCalculatorKey(button.dataset.calculatorKey);
+});
+homeCalculator?.addEventListener("keydown", event => {
+    const keyboardKeys = { Enter: "=", "=": "=", Escape: "clear", Backspace: "backspace", ",": "." };
+    const key = keyboardKeys[event.key] || event.key;
+    if (/^\d$/.test(key) || [".", "+", "-", "*", "/", "=", "clear", "backspace"].includes(key)) {
+        event.preventDefault();
+        handleHomeCalculatorKey(key);
+    }
+});
+const homeDashboardKpiGrid = document.querySelector("#home-view .dashboard-kpi-grid");
+const homeDashboardKpiCard = homeDashboardKpiGrid?.querySelector(".dashboard-kpi-card");
+function syncHomeCalculatorWidth() {
+    if (!homeCalculator || !homeDashboardKpiCard || !desktopSidebarQuery.matches) return;
+    const width = homeDashboardKpiCard.getBoundingClientRect().width;
+    if (width > 0) homeCalculator.style.width = `${Math.round(width)}px`;
+}
+if (homeDashboardKpiGrid && homeDashboardKpiCard) {
+    if (typeof ResizeObserver === "function") {
+        const homeCalculatorWidthObserver = new ResizeObserver(syncHomeCalculatorWidth);
+        homeCalculatorWidthObserver.observe(homeDashboardKpiGrid);
+        homeCalculatorWidthObserver.observe(homeDashboardKpiCard);
+    }
+    window.addEventListener("resize", syncHomeCalculatorWidth, { passive: true });
+    window.requestAnimationFrame(syncHomeCalculatorWidth);
+}
 const monthlyReportRecordCount = document.getElementById("monthly-report-record-count");
 const monthlyReportGoodsCount = document.getElementById("monthly-report-goods-count");
 const monthlyReportTotal = document.getElementById("monthly-report-total");
@@ -1489,19 +1627,25 @@ function activateHomeCard(index) {
 
 function stopHomeCardRotation() {
     if (homeCardRotationTimer !== null) {
-        clearInterval(homeCardRotationTimer);
+        clearTimeout(homeCardRotationTimer);
         homeCardRotationTimer = null;
     }
+}
+
+function scheduleHomeCardRotation() {
+    if (homeRotatingCards.length < 2 || !document.body.classList.contains("home-screen")) return;
+    const activeDuration = homeCardRotationIndex === 0 ? 10000 : 5000;
+    homeCardRotationTimer = window.setTimeout(() => {
+        activateHomeCard((homeCardRotationIndex + 1) % homeRotatingCards.length);
+        scheduleHomeCardRotation();
+    }, activeDuration);
 }
 
 function startHomeCardRotation() {
     stopHomeCardRotation();
     if (!homeRotatingCards.length) return;
-    homeRotatingCards.forEach(card => {
-        card.classList.add("home-card-active");
-        card.setAttribute("aria-hidden", "false");
-        card.inert = false;
-    });
+    activateHomeCard(0);
+    scheduleHomeCardRotation();
 }
 
 document.body.classList.add("home-screen");
@@ -1625,10 +1769,62 @@ appMenu.addEventListener("click", function (event) {
     if (targetView === "approvals") void loadRegistrationRequests();
 });
 
+const mobileScanButton = mobileBottomNav?.querySelector('[data-mobile-nav-view="scan"]');
+let mobileScanPointerStart = null;
+
+function mobileScanDragDistance() {
+    return Math.min((8 * 96) / 2.54, window.innerHeight * 0.45);
+}
+
+function resetMobileScanDrag() {
+    mobileScanButton?.classList.remove("is-scan-held");
+    mobileScanButton?.classList.remove("is-being-dragged");
+    mobileScanButton?.classList.remove("is-scan-ready");
+    mobileScanButton?.style.removeProperty("--scan-drag-y");
+}
+
+mobileScanButton?.addEventListener("pointerdown", event => {
+    if (window.matchMedia("(min-width: 900px)").matches || (event.pointerType === "mouse" && event.button !== 0)) return;
+    mobileScanPointerStart = { pointerId: event.pointerId, y: event.clientY };
+    mobileScanButton.classList.add("is-scan-held");
+    try { mobileScanButton.setPointerCapture(event.pointerId); } catch (_) {}
+});
+
+mobileScanButton?.addEventListener("pointermove", event => {
+    const start = mobileScanPointerStart;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const upwardDistance = start.y - event.clientY;
+    if (upwardDistance < 8) {
+        mobileScanButton.classList.remove("is-being-dragged", "is-scan-ready");
+        mobileScanButton.style.removeProperty("--scan-drag-y");
+        return;
+    }
+    mobileScanButton.classList.add("is-being-dragged");
+    mobileScanButton.style.setProperty("--scan-drag-y", `${-Math.min(upwardDistance, mobileScanDragDistance())}px`);
+    mobileScanButton.classList.toggle("is-scan-ready", upwardDistance >= mobileScanDragDistance());
+});
+
+mobileScanButton?.addEventListener("pointerup", event => {
+    const start = mobileScanPointerStart;
+    mobileScanPointerStart = null;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const upwardDistance = start.y - event.clientY;
+    resetMobileScanDrag();
+    if (upwardDistance >= mobileScanDragDistance()) {
+        document.getElementById(mobileScanButton.dataset.mobileMenuActionTarget)?.click();
+    }
+});
+
+mobileScanButton?.addEventListener("pointercancel", () => {
+    mobileScanPointerStart = null;
+    resetMobileScanDrag();
+});
+
 mobileBottomNav?.addEventListener("click", function (event) {
     const button = event.target.closest("button");
     if (!button) return;
     event.stopPropagation();
+    if (button === mobileScanButton) return;
     if (button.id === "mobile-bottom-more") {
         menuToggle.click();
         return;
@@ -1662,9 +1858,9 @@ function showView(view) {
     });
     if (view === "barcode") void stopScanner();
     else void stopBarcodeScanner();
+    document.body.classList.toggle("home-screen", view === "home");
     if (view === "home") startHomeCardRotation();
     else stopHomeCardRotation();
-    document.body.classList.toggle("home-screen", view === "home");
     document.body.classList.toggle("scan-screen", view === "scan");
     document.body.classList.toggle("barcode-screen", view === "barcode");
     document.body.classList.toggle("distribution-screen", view === "distribution");
@@ -1687,6 +1883,7 @@ function showView(view) {
     document.body.classList.toggle("approval-screen", view === "approvals");
     document.body.classList.toggle("account-screen", view === "account");
     document.body.classList.toggle("english-practice-screen", view === "english-practice");
+    document.body.classList.toggle("fuel-oil-screen", view === "fuel-oil");
     homeView.hidden = view !== "home";
     scanView.hidden = view !== "scan";
     barcodeView.hidden = view !== "barcode";
@@ -1701,6 +1898,7 @@ function showView(view) {
     monthlyReportView.hidden = view !== "monthly-report";
     distributionMonthlyReportView.hidden = view !== "distribution-monthly-report";
     todayBalanceReportView.hidden = view !== "today-balance-report";
+    fuelOilView.hidden = view !== "fuel-oil";
     remindersView.hidden = view !== "reminders";
     approvalView.hidden = view !== "approvals";
     accountView.hidden = view !== "account";

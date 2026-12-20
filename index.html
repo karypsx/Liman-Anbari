@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f4f5f6">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-    <link rel="stylesheet" href="style.css?v=250">
+    <link rel="stylesheet" href="style.css?v=269">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -177,6 +177,11 @@
                     <span class="app-menu-item-copy"><strong>Stok siyahısı</strong><small>Mal qalığına bax və təhvil ver</small></span>
                     <span class="app-menu-item-arrow" aria-hidden="true">›</span>
                 </button>
+                <button type="button" data-menu-action-target="home-fuel-oil">
+                    <span class="app-menu-icon" aria-hidden="true">◉</span>
+                    <span class="app-menu-item-copy"><strong>Yanacaq və yağlar</strong><small>Qalıq qeydləri və günlük akt</small></span>
+                    <span class="app-menu-item-arrow" aria-hidden="true">›</span>
+                </button>
                 <button type="button" data-menu-action-target="home-meters">
                     <span class="app-menu-icon" aria-hidden="true">◷</span>
                     <span class="app-menu-item-copy"><strong>Sayğaclar</strong><small>Sayğac qeydləri</small></span>
@@ -208,25 +213,36 @@
             <section class="home-dashboard" aria-label="Günün paneli">
                 
                 <div class="dashboard-insight-grid">
-                    <section class="dashboard-daily-summary" aria-label="Günün icmalı">
+                    <section class="dashboard-daily-summary" aria-label="Anbar paneli">
                         <div class="dashboard-title-row">
-    <h2 class="dashboard-title">Günün icmalı</h2>
+    <h2 class="dashboard-title">Anbar paneli</h2>
     <time id="dashboard-date" class="dashboard-date dashboard-date-mobile" aria-label="Bugünün tarixi">
         <span class="dashboard-date-copy"><span id="dashboard-date-value" class="dashboard-date-value"></span><span class="dashboard-date-separator" aria-hidden="true">·</span><span id="dashboard-date-weekday" class="dashboard-date-weekday"></span></span>
     </time>
 </div>
+                        <div class="dashboard-kpi-grid" aria-label="Günün əsas göstəriciləri">
+                        <section class="dashboard-daily-kpi-card dashboard-kpi-card" aria-label="Günün paylama xülasəsi">
+                            <span class="dashboard-kpi-icon dashboard-daily-kpi-icon" aria-hidden="true">▦</span>
+                            <div class="dashboard-daily-kpi-copy">
+                                <span class="dashboard-kpi-eyebrow">BUGÜNKÜ PAYLAMA</span>
                         <div class="dashboard-stats" aria-label="Bu günün paylama xülasəsi">
                             <div class="dashboard-stat"><strong id="dashboard-record-count">—</strong><span>paylama qeydi</span></div>
                             <div class="dashboard-stat"><strong id="dashboard-quantity-total">—</strong><span>verilən miqdar</span></div>
                         </div>
+                            </div>
+                        </section>
                         <div class="dashboard-monthly-expense" aria-live="polite">
                             <span class="dashboard-expense-icon" aria-hidden="true">₼</span>
                             <div class="dashboard-expense-copy">
                                 <span id="dashboard-expense-label">Bu ay xərclənən vəsait</span>
                                 <strong id="dashboard-monthly-expense">—</strong>
                             </div>
-                            <button id="monthly-report-open" class="dashboard-monthly-report-button" type="button"><span>Aylıq hesabat</span><span aria-hidden="true">↗</span></button>
                         </div>
+                        <button id="monthly-report-open" class="dashboard-monthly-report-button dashboard-report-kpi" type="button">
+                            <span class="dashboard-report-kpi-icon" aria-hidden="true">▤</span>
+                            <span class="dashboard-report-kpi-copy"><small>HESABAT</small><strong>Aylıq hesabat</strong><span>Xərc və alış qeydlərinə bax</span></span>
+                            <span class="dashboard-report-kpi-arrow" aria-hidden="true">↗</span>
+                        </button>
                         <div id="dashboard-stock-value-card" class="dashboard-stock-value" hidden aria-live="polite">
                             <span class="dashboard-stock-value-icon" aria-hidden="true">▦</span>
                             <div class="dashboard-stock-value-copy">
@@ -242,6 +258,7 @@
                                     <section><h3>Natamam alış/təhvil sətirləri</h3><ul data-stock-value-invalid-rows></ul></section>
                                 </div>
                             </details>
+                        </div>
                         </div>
                     </section>
                 </div>
@@ -326,6 +343,19 @@
         <span class="home-scan-launch-arrow" aria-hidden="true"><img src="images/arrow-right.png" alt=""></span>
     </button>
 
+    <button id="home-fuel-oil" class="home-scan-launch home-fuel-oil-launch" type="button">
+        <span class="home-scan-frost" aria-hidden="true"></span>
+        <span class="home-scan-launch-icon home-fuel-oil-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 20V5.5A2.5 2.5 0 0 1 6.5 3h8A2.5 2.5 0 0 1 17 5.5V20M3 20h16M7 7h7v5H7zM17 8h2l2 2v7a2 2 0 0 1-4 0v-4"></path></svg>
+        </span>
+        <span class="home-scan-launch-copy">
+            <span class="home-scan-kicker">YANACAQ VƏ YAĞ UÇOTU</span>
+            <strong>Yanacaq və yağlar</strong>
+            <small>Qalıqları qeyd et, günlük akt hazırla</small>
+        </span>
+        <span class="home-scan-launch-arrow" aria-hidden="true"><img src="images/arrow-right.png" alt=""></span>
+    </button>
+
     <button id="home-meters" class="home-scan-launch" type="button">
         <span class="home-scan-frost" aria-hidden="true"></span>
         <span class="home-scan-launch-icon" aria-hidden="true">
@@ -352,6 +382,37 @@
         <span class="home-scan-launch-arrow" aria-hidden="true"><img src="images/arrow-right.png" alt=""></span>
     </button>
 </div>
+            <div class="desktop-calculator-row">
+                <section id="home-calculator" class="desktop-calculator" aria-label="Kalkulyator" tabindex="0">
+                    <div class="desktop-calculator-heading">
+                        <span class="desktop-calculator-mark" aria-hidden="true">±</span>
+                        <div><span>ALƏT</span><h2>Kalkulyator</h2></div>
+                    </div>
+                    <span id="home-calculator-expression" class="desktop-calculator-expression" aria-live="polite"></span>
+                    <output id="home-calculator-display" class="desktop-calculator-display" aria-live="polite" aria-atomic="true">0</output>
+                    <div class="desktop-calculator-keys" aria-label="Kalkulyator düymələri">
+                        <button type="button" data-calculator-key="clear" aria-label="Hamısını təmizlə">AC</button>
+                        <button type="button" data-calculator-key="backspace" aria-label="Son rəqəmi sil">⌫</button>
+                        <button type="button" data-calculator-key="/" aria-label="Böl">÷</button>
+                        <button type="button" data-calculator-key="*" aria-label="Vur">×</button>
+                        <button type="button" data-calculator-key="7">7</button>
+                        <button type="button" data-calculator-key="8">8</button>
+                        <button type="button" data-calculator-key="9">9</button>
+                        <button type="button" data-calculator-key="-" aria-label="Çıx">−</button>
+                        <button type="button" data-calculator-key="4">4</button>
+                        <button type="button" data-calculator-key="5">5</button>
+                        <button type="button" data-calculator-key="6">6</button>
+                        <button type="button" data-calculator-key="+" aria-label="Üst-üstə gəl">+</button>
+                        <button type="button" data-calculator-key="1">1</button>
+                        <button type="button" data-calculator-key="2">2</button>
+                        <button type="button" data-calculator-key="3">3</button>
+                        <button type="button" data-calculator-key="=">=</button>
+                        <button type="button" data-calculator-key="sign" aria-label="İşarəni dəyiş">±</button>
+                        <button type="button" data-calculator-key="0" class="desktop-calculator-zero">0</button>
+                        <button type="button" data-calculator-key=".">.</button>
+                    </div>
+                </section>
+            </div>
             <div class="home-lists-grid">
                 <div class="home-lists-intro">
                     <h2>Gündəlik nəzarət</h2>
@@ -1026,6 +1087,53 @@
             </button>
         </section>
 
+    <section id="fuel-oil-view" class="view fuel-oil-view" hidden aria-labelledby="fuel-oil-title">
+        <div class="fuel-oil-panel">
+            <header class="fuel-oil-header">
+                <div><span class="fuel-oil-kicker">GÜNDƏLİK UÇOT</span><h2 id="fuel-oil-title">Yanacaq və yağlar</h2></div>
+                <button id="fuel-oil-home" class="secondary-button fuel-oil-home" type="button"><span aria-hidden="true">←</span> Ana səhifə</button>
+            </header>
+            <p class="fuel-oil-intro">Yanacaq və hər yağ növü ayrıca litr qalığı ilə izlənir. Başlanğıc qalıqları 16.12.2026-cı il tarixli aktdan götürülüb.</p>
+            <div class="fuel-oil-tabs" role="tablist" aria-label="Yanacaq və yağlar bölmələri">
+                <button type="button" data-fuel-oil-tab="movements" aria-selected="true">Qalıq və əməliyyatlar</button>
+                <button type="button" data-fuel-oil-tab="act" aria-selected="false">Akt hazırla</button>
+            </div>
+            <section id="fuel-oil-movements-panel" class="fuel-oil-content" role="tabpanel">
+                <div class="fuel-oil-section-heading"><div><h3>Material qalıqları</h3><p>Hər mövqe ayrıca hesablanır.</p></div><span class="fuel-oil-unit-badge">LİTR</span></div>
+                <div id="fuel-oil-stock-list" class="fuel-oil-stock-list" aria-live="polite"><p class="fuel-oil-empty">Qalıqlar yüklənir…</p></div>
+                <form id="fuel-oil-movement-form" class="fuel-oil-movement-form">
+                    <div class="fuel-oil-section-heading"><div><h3>Yeni qeyd</h3><p>Qəbul qalığa əlavə olunur, veriliş qalığı azaldır.</p></div></div>
+                    <div class="fuel-oil-form-grid">
+                        <label class="fuel-oil-field"><span>Əməliyyat</span><select id="fuel-oil-operation" required><option value="receipt">Anbara daxil oldu</option><option value="issue">Texnikaya verildi</option></select></label>
+                        <label class="fuel-oil-field"><span>Yanacaq / yağ növü</span><select id="fuel-oil-item" required></select></label>
+                        <label class="fuel-oil-field"><span>Tarix</span><input id="fuel-oil-date" type="date" required></label>
+                        <label class="fuel-oil-field"><span>Saat</span><input id="fuel-oil-time" type="time" required></label>
+                        <label class="fuel-oil-field"><span>Miqdar (litr)</span><input id="fuel-oil-quantity" type="number" min="0.001" step="0.001" inputmode="decimal" required></label>
+                        <label class="fuel-oil-field fuel-oil-issue-field" hidden><span>Texnika adı</span><input id="fuel-oil-machine" type="text" maxlength="120" placeholder="Məsələn, Komatsu"></label>
+                        <label class="fuel-oil-field fuel-oil-issue-field" hidden><span>Texnika nömrəsi</span><input id="fuel-oil-plate" type="text" maxlength="40" placeholder="Məsələn, 110 FY 867"></label>
+                        <label class="fuel-oil-field fuel-oil-issue-field" hidden><span>Motosaat göstəricisi</span><input id="fuel-oil-meter" type="number" min="0" step="0.1" inputmode="decimal"></label>
+                        <label class="fuel-oil-field fuel-oil-note-field"><span>Qeyd</span><input id="fuel-oil-note" type="text" maxlength="180" placeholder="İstəyə görə"></label>
+                    </div>
+                    <p id="fuel-oil-movement-status" class="fuel-oil-status" role="status" aria-live="polite"></p>
+                    <div class="fuel-oil-form-actions"><button id="fuel-oil-movement-submit" class="primary-button" type="submit">Qəbulu yadda saxla <span aria-hidden="true">→</span></button></div>
+                </form>
+                <div class="fuel-oil-section-heading fuel-oil-history-heading"><div><h3>Son əməliyyatlar</h3><p>Daxil olan və texnikaya verilən qeydlər.</p></div></div>
+                <div class="fuel-oil-table-wrap"><table class="fuel-oil-history-table"><thead><tr><th>Tarix</th><th>Material</th><th>Əməliyyat</th><th>Texnika</th><th>Miqdar</th></tr></thead><tbody id="fuel-oil-history"><tr><td colspan="5">Qeydlər yüklənir…</td></tr></tbody></table></div>
+            </section>
+            <section id="fuel-oil-act-panel" class="fuel-oil-content" role="tabpanel" hidden>
+                <div class="fuel-oil-section-heading"><div><h3>Gündəlik akt</h3><p>Sistem qalığı əvvəlcədən doldurulur. Faktiki sayım fərqlidirsə, miqdarı dəyiş.</p></div><span class="fuel-oil-unit-badge">WORD</span></div>
+                <div class="fuel-oil-act-meta">
+                    <label class="fuel-oil-field"><span>Aktın tarixi</span><input id="fuel-oil-act-date" type="date" required></label>
+                    <label class="fuel-oil-field"><span>Aktın vaxtı</span><input id="fuel-oil-act-time" type="time" required></label>
+                    <div class="fuel-oil-act-number"><span>NÖVBƏTİ AKT</span><strong id="fuel-oil-next-act-number">12</strong></div>
+                </div>
+                <div class="fuel-oil-act-table-wrap"><table class="fuel-oil-act-table"><thead><tr><th>Material</th><th>Sistem qalığı (litr)</th><th>Faktiki qalıq (litr)</th></tr></thead><tbody id="fuel-oil-act-items"></tbody></table></div>
+                <label class="fuel-oil-reconcile"><input id="fuel-oil-reconcile" type="checkbox" checked><span>Aktdan sonra fərq varsa, faktiki sayımı yeni qalıq kimi qeyd et</span></label>
+                <p id="fuel-oil-act-status" class="fuel-oil-status" role="status" aria-live="polite"></p>
+                <div class="fuel-oil-form-actions"><button id="fuel-oil-generate-act" class="primary-button" type="button">Aktı Word kimi yüklə <span aria-hidden="true">↓</span></button></div>
+            </section>
+        </div>
+    </section>
         <p id="data-status" class="message" role="status" hidden></p>
             <footer class="app-footer">
             <span>© 2026 Liman Anbarı</span>
@@ -1039,7 +1147,7 @@
             <button type="button" data-mobile-menu-action-target="home-issue-goods" data-mobile-nav-view="issue-goods" aria-label="Stok siyahısı">
                 <span class="mobile-bottom-nav-icon" aria-hidden="true">▦</span><span>Stok</span>
             </button>
-            <button type="button" data-mobile-menu-action-target="home-barcode-inventory" data-mobile-nav-view="scan" aria-label="Ştrix-kodları skan et">
+            <button type="button" data-mobile-menu-action-target="home-barcode-inventory" data-mobile-nav-view="scan" aria-label="Skanı açmaq üçün düyməni düz yuxarı sürüşdür">
                 <span class="mobile-bottom-nav-icon" aria-hidden="true">
                     <img class="mobile-bottom-nav-png" src="images/barcode-scan.png" alt="" onerror="this.hidden=true" onload="this.hidden=false;this.parentElement.classList.add('has-png')">
                     <span class="mobile-bottom-nav-fallback">⌕</span>
@@ -1229,7 +1337,8 @@
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=151"></script>
+    <script src="script.js?v=155"></script>
+    <script src="fuel-oil.js?v=2"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>
