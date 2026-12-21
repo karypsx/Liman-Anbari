@@ -7303,3 +7303,43 @@ body[data-theme="dark"].home-screen #home-view .recent-empty { border-color: #40
     body[data-theme="dark"].home-screen #home-view .desktop-calculator-keys button[data-calculator-key="+"] { border-color: #3e5575; color: #c0d6fb; background: #2a3b54; }
 }
 
+.barcode-manual-form {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    margin: 14px 0;
+    padding: 14px;
+    border: 1px solid rgba(100, 130, 175, .25);
+    border-radius: 16px;
+}
+.barcode-manual-form .issue-goods-field { flex: 1; min-width: 0; }
+.barcode-manual-form .issue-goods-field input,
+.barcode-receipt-form .issue-goods-field select,
+.barcode-result-quantity input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid #a7b6c9;
+    border-radius: 12px;
+    color: #19324b;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+}
+.barcode-manual-form .issue-goods-field input { background: #fff; }
+.barcode-result-quantity { min-width: 140px; }
+.issue-signature-field canvas {
+    display: block;
+    width: 100%;
+    height: 120px;
+    border: 1px solid #a7b6c9;
+    border-radius: 12px;
+    background: #fff;
+    touch-action: none;
+    cursor: crosshair;
+}
+.issue-signature-field button { justify-self: start; min-height: 34px; padding: 0 12px; }
+@media (max-width: 480px) {
+    .barcode-manual-form { flex-direction: column; align-items: stretch; }
+}
+

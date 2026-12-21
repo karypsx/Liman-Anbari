@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f4f5f6">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-    <link rel="stylesheet" href="style.css?v=269">
+    <link rel="stylesheet" href="style.css?v=270">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1038,13 +1038,17 @@
                 <div class="scan-page-heading-row">
                     <div>
                         <h2>Malı skan et</h2>
-                        <p>Hər skan səbətə 1 ədəd əlavə edir. İstəsən, miqdarı siyahıda dəyiş.</p>
+                        <p>Ştrix-kodu skan edin və ya əl ilə yazıb malı tapın. Təhvil miqdarını dəyişə bilərsiniz.</p>
                     </div>
                     <span class="scan-page-icon barcode-page-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24"><path d="M4 5v14M7 5v14M10 5v14M13 5v14M16 5v14M18 5v14M21 5v14"></path></svg>
                     </span>
                 </div>
             </div>
+            <form id="barcode-manual-form" class="barcode-manual-form">
+                <label class="issue-goods-field"><span>Ştrix-kodu əl ilə yazın</span><input id="barcode-manual-code" type="text" maxlength="80" autocomplete="off" placeholder="Ştrix-kod" required></label>
+                <button class="primary-button" id="barcode-manual-submit" type="submit">Malı tap</button>
+            </form>
             <div class="scan-camera-card barcode-camera-card">
                 <div class="scan-camera-topline">
                     <span class="scan-camera-label">TELEFON KAMERASI</span>
@@ -1062,7 +1066,7 @@
             <p id="barcode-scan-error" class="message error-message" role="alert" hidden></p>
             <section id="barcode-scan-result" class="barcode-result-card" aria-live="polite" hidden></section>
             <section id="barcode-issue-cart" class="barcode-issue-cart" aria-label="Təhvil siyahısı" hidden>
-                <header class="barcode-issue-cart-header"><div><span>TOPLANAN MALLAR</span><h3>Təhvil siyahısı</h3><small>Skan 1 ədəd artırır · miqdarı istəsən dəyiş</small></div><strong id="barcode-issue-cart-count">0 mal</strong></header>
+                <header class="barcode-issue-cart-header"><div><span>TOPLANAN MALLAR</span><h3>Təhvil siyahısı</h3><small>Miqdarı siyahıda dəyişə bilərsiniz.</small></div><strong id="barcode-issue-cart-count">0 mal</strong></header>
                 <ul id="barcode-issue-cart-list" class="barcode-issue-cart-list" aria-live="polite"></ul>
                 <div class="barcode-issue-cart-actions">
                     <button id="barcode-issue-cart-clear" class="secondary-button" type="button">Siyahını təmizlə</button>
@@ -1296,11 +1300,16 @@
                 <button id="issue-goods-dialog-close" class="issue-goods-dialog-close" type="button" aria-label="Pəncərəni bağla">×</button>
             </header>
             <div id="issue-goods-selected" class="issue-goods-selected"></div>
-            <label id="issue-goods-quantity-field" class="issue-goods-field"><span>Verilən miqdar</span><input id="issue-goods-quantity" type="number" min="0.01" step="any" inputmode="decimal" required></label>
+            <label id="issue-goods-quantity-field" class="issue-goods-field"><span>Verilən miqdar</span><input id="issue-goods-quantity" type="number" min="0" step="any" inputmode="decimal" required></label>
             <label class="issue-goods-field"><span>Hansı şöbəyə verildi</span><input id="issue-goods-department" type="text" maxlength="120" placeholder="Məsələn, Sosial xidmətlər şöbəsi" required></label>
             <label class="issue-goods-field"><span>Malı götürən işçi</span><input id="issue-goods-recipient" type="text" maxlength="120" placeholder="Ad, soyad" autocomplete="name" required></label>
             <label class="issue-goods-field"><span>Hara üçün istifadə olunacaq?</span><input id="issue-goods-purpose" type="text" maxlength="240" placeholder="Məsələn, anbar lampalarının dəyişdirilməsi" required></label>
             <label class="issue-goods-field"><span>Tarix</span><input id="issue-goods-date" type="date" required></label>
+            <div class="issue-goods-field issue-signature-field">
+                <span>Təhvil alanın imzası</span>
+                <canvas id="issue-signature" width="480" height="120" aria-label="Təhvil alanın imzası üçün sahə"></canvas>
+                <button id="issue-signature-clear" class="secondary-button" type="button">İmzanı təmizlə</button>
+            </div>
             <p id="issue-goods-form-status" class="issue-goods-form-status" role="status" aria-live="polite"></p>
             <div class="issue-goods-dialog-actions"><button id="issue-goods-cancel" class="secondary-button" type="button">Ləğv et</button><button id="issue-goods-submit" class="primary-button" type="submit">Təhvil ver <span aria-hidden="true">→</span></button></div>
         </form>
@@ -1314,13 +1323,13 @@
             <div class="barcode-receipt-code"><span>ŞTRİX-KOD</span><strong id="barcode-receipt-code-value">—</strong></div>
             <label class="issue-goods-field"><span>Malın adı</span><input id="barcode-product-name" type="text" maxlength="200" placeholder="Məsələn, Lampa 15W" required></label>
             <div class="barcode-receipt-grid">
-                <label class="issue-goods-field"><span>Ölçü vahidi</span><input id="barcode-product-unit" type="text" maxlength="40" placeholder="ədəd" value="ədəd" required></label>
+                <label class="issue-goods-field"><span>Ölçü vahidi</span><select id="barcode-product-unit" required><option value="ədəd">ədəd</option><option value="kq">kq</option><option value="paçka">paçka</option><option value="bağlama">bağlama</option><option value="metr">metr</option></select></label>
                 <label class="issue-goods-field"><span>Əməliyyat növü</span><select id="barcode-receipt-type" required><option value="purchase">Yeni alış</option><option value="opening">Köhnə qalıqdan köçürmə</option></select></label>
             </div>
             <label class="issue-goods-field"><span>Alındığı şirkət</span><input id="barcode-supplier" type="text" maxlength="160" placeholder="Malın alındığı şirkət" required></label>
             <div class="barcode-receipt-grid">
                 <label class="issue-goods-field"><span>Tarix</span><input id="barcode-receipt-date" type="date" required></label>
-                <label class="issue-goods-field"><span>Miqdar</span><input id="barcode-receipt-quantity" type="number" min="0.001" step="any" inputmode="decimal" required></label>
+                <label class="issue-goods-field"><span>Miqdar</span><input id="barcode-receipt-quantity" type="number" min="0" step="any" inputmode="decimal" required></label>
             </div>
             <div class="barcode-receipt-grid">
                 <label class="issue-goods-field"><span>Vahid alış qiyməti (₼)</span><input id="barcode-receipt-unit-price" type="number" min="0" step="any" inputmode="decimal" required></label>
@@ -1337,7 +1346,7 @@
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=155"></script>
+    <script src="script.js?v=156"></script>
     <script src="fuel-oil.js?v=2"></script>
     <script src="english-words.js?v=2"></script>
 </body>

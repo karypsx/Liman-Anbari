@@ -549,7 +549,7 @@ function writeBarcodeProductSummary_(spreadsheet, inventory) {
   });
   const summaryRange = sheet.getRange(2, BARCODE_PRODUCT_BASE_HEADERS.length + 1, values.length, BARCODE_PRODUCT_SUMMARY_HEADERS.length);
   summaryRange.setValues(values);
-  summaryRange.setNumberFormat("0.##");
+  summaryRange.setNumberFormat("0.#########");
 }
 
 function refreshBarcodeProductSummary_(spreadsheet) {
@@ -682,10 +682,12 @@ function appendBarcodeMovement_(spreadsheet, record) {
     safeText_(record.movementType, 20), safeText_(record.supplier || "", 160), record.quantity,
     record.unitPrice, record.amount, safeText_(record.department || "", 120),
     safeText_(record.recipient || "", 120), safeText_(record.purpose || "", 240), safeText_(record.id, 120)];
+  sheet.getRange(rowNumber, 2).setNumberFormat("@");
   sheet.getRange(rowNumber, 1, 1, values.length).setValues([values]);
   sheet.getRange(rowNumber, 1).setNumberFormat("dd.mm.yyyy");
   sheet.getRange(rowNumber, 2).setNumberFormat("@");
-  sheet.getRange(rowNumber, 6, 1, 3).setNumberFormat("0.00");
+  sheet.getRange(rowNumber, 6).setNumberFormat("0.#########");
+  sheet.getRange(rowNumber, 7, 1, 2).setNumberFormat("0.00");
   return rowNumber;
 }
 
@@ -694,6 +696,7 @@ function registerBarcodeProduct_(spreadsheet, rawRecord) {
   if (findBarcodeProductRow_(spreadsheet, record.barcode)) throw new Error("Bu ştrix-kod artıq qeydiyyatdadır. Siyahını yeniləyib “Anbara əlavə et” seçin.");
   const productSheet = getBarcodeProductSheet_(spreadsheet);
   const productRow = Math.max(productSheet.getLastRow() + 1, 2);
+  productSheet.getRange(productRow, 1).setNumberFormat("@");
   productSheet.getRange(productRow, 1, 1, BARCODE_PRODUCT_HEADERS.length)
     .setValues([[safeText_(record.barcode, 80), safeText_(record.name, 200), safeText_(record.unit, 40), dateValue_(record.date), 0, 0, 0, 0]]);
   productSheet.getRange(productRow, 1).setNumberFormat("@");
@@ -991,13 +994,14 @@ function readIssueStock_(spreadsheet) {
   const values = range.getValues();
   return rows.map(function (row, index) {
     const rawQuantity = values[index][layout.quantityColumn - 1];
+    const quantityValue = rawQuantity === "" || rawQuantity === null ? 0 : parseIssueNumber_(rawQuantity);
     return {
       sheetRow: layout.headerRow + index + 1,
       code: layout.codeColumn ? String(row[layout.codeColumn - 1] || "").trim() : "",
       name: String(row[layout.nameColumn - 1] || "").trim(),
       shelf: String(row[layout.shelfColumn - 1] || "").trim(),
-      quantity: String(row[layout.quantityColumn - 1] || "0").trim(),
-      quantityValue: rawQuantity === "" || rawQuantity === null ? 0 : parseIssueNumber_(rawQuantity),
+      quantity: Number.isFinite(quantityValue) ? String(quantityValue) : String(row[layout.quantityColumn - 1] || "0").trim(),
+      quantityValue: quantityValue,
       unit: layout.unitColumn ? String(row[layout.unitColumn - 1] || "").trim() : ""
     };
   }).filter(function (record) { return record.name; });
@@ -1488,6 +1492,12 @@ function issueStockAndAppendJournal_(spreadsheet, record) {
     } catch (_) {}
     throw error;
   }
+  try {
+    balanceCell.setNumberFormat("0.#########");
+    if (issuedCell) issuedCell.setNumberFormat("0.#########");
+  } catch (_) {
+    // Format changes do not affect the saved quantities.
+  }
   return { ok: true, processed: true, requestId: record.id, remaining: stock.quantity };
 }
 
@@ -1583,7 +1593,7 @@ function appendIssueJournalRow_(journal, record) {
       .setFontColor("#19324b").setFontSize(10).setVerticalAlignment("middle")
       .setBorder(true, true, true, true, true, true, "#434343", SpreadsheetApp.BorderStyle.SOLID);
     sheet.getRange(rowNumber, columns.date).setNumberFormat("dd.mm.yyyy").setHorizontalAlignment("center");
-    sheet.getRange(rowNumber, columns.quantity).setNumberFormat("0.##").setHorizontalAlignment("center").setFontWeight("bold");
+    sheet.getRange(rowNumber, columns.quantity).setNumberFormat("0.#########").setHorizontalAlignment("center").setFontWeight("bold");
   } catch (_) {
     // Format changes are optional; do not stop the stock and journal transaction if style application fails.
   }
@@ -1689,5 +1699,5 @@ function parseIssueNumber_(value) {
 }
 
 function formatIssueNumber_(value) {
-  return Number(value || 0).toLocaleString("az-AZ", { maximumFractionDigits: 3 });
+  return Number(value || 0).toLocaleString("az-AZ", { maximumFractionDigits: 9 });
 }
