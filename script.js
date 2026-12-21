@@ -1849,6 +1849,44 @@ document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") closeMenu();
 });
 
+function enableFuelOilFallback() {
+    const open = document.getElementById("home-fuel-oil");
+    const home = document.getElementById("fuel-oil-home");
+    const movementPanel = document.getElementById("fuel-oil-movements-panel");
+    const actPanel = document.getElementById("fuel-oil-act-panel");
+    if (!open || !home || !movementPanel || !actPanel || open.dataset.fallbackReady) return;
+    open.dataset.fallbackReady = "true";
+    open.addEventListener("click", () => {
+        closeMenu();
+        showView("fuel-oil");
+    });
+    home.addEventListener("click", () => void returnHome());
+    document.querySelectorAll("[data-fuel-oil-tab]").forEach(tab => {
+        tab.addEventListener("click", () => {
+            const showAct = tab.dataset.fuelOilTab === "act";
+            movementPanel.hidden = showAct;
+            actPanel.hidden = !showAct;
+            document.querySelectorAll("[data-fuel-oil-tab]").forEach(button => {
+                button.setAttribute("aria-selected", String(button === tab));
+            });
+        });
+    });
+    const message = "fuel-oil.js faylı yüklənmədi. Qalıq və akt əməliyyatları üçün faylı layihəyə əlavə edin.";
+    document.getElementById("fuel-oil-stock-list").textContent = message;
+    document.getElementById("fuel-oil-movement-status").textContent = message;
+    document.getElementById("fuel-oil-act-status").textContent = message;
+    document.getElementById("fuel-oil-next-act-number").textContent = "—";
+    const history = document.getElementById("fuel-oil-history");
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 5;
+    cell.textContent = "Qeydlər yüklənmədi.";
+    row.appendChild(cell);
+    history.replaceChildren(row);
+    document.querySelectorAll("#fuel-oil-movement-form input, #fuel-oil-movement-form select, #fuel-oil-movement-form button, #fuel-oil-act-panel input, #fuel-oil-generate-act")
+        .forEach(control => { control.disabled = true; });
+}
+
 function showView(view) {
     document.title = view === "english-practice" ? "Word Shuffle" : "Liman Anbarı";
     if (view === "approvals" && currentAuthUser?.uid !== LIMAN_ADMIN_UID) view = "home";
