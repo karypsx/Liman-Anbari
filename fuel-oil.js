@@ -467,6 +467,13 @@
     const actGenerateButton = document.getElementById("fuel-oil-generate-act");
     const reconcileCheckbox = document.getElementById("fuel-oil-reconcile");
 
+    const draftButton = document.createElement("button");
+    draftButton.type = "button";
+    draftButton.className = "secondary-button";
+    draftButton.textContent = "Word qaralamasını endir";
+    draftButton.title = "Ekrandakı rəqəmlərdən qaralama yaradır. Bazada saxlamır.";
+    actGenerateButton.after(draftButton);
+
     let transactions = [];
     let movementSaving = false;
     let actGenerating = false;
@@ -929,14 +936,14 @@
         return window.JSZip.loadAsync(bytes);
     }
 
-    async function buildActDocument(number, dateValue, timeValue, actuals) {
+    async function buildActDocument(number, dateValue, timeValue, actuals, isDraft = false) {
         const zip = await loadActTemplate();
         const xmlText = await zip.file("word/document.xml").async("string");
         const xml = new DOMParser().parseFromString(xmlText, "application/xml");
         if (xml.querySelector("parsererror")) throw new Error("Akt şablonunun Word quruluşunu oxumaq olmadı.");
         const paragraphs = Array.from(xml.getElementsByTagNameNS(W_NS, "p"));
         const replacements = [
-            ["{{ACT_NUMBER}}", String(number)],
+            ["{{ACT_NUMBER}}", `${number}${isDraft ? " (QARALAMA)" : ""}`],
             ["{{ACT_DATE}}", dateForAct(dateValue)],
             ["{{ACT_TIME}}", timeValue]
         ];
@@ -961,6 +968,50 @@
         });
         zip.file("word/document.xml", new XMLSerializer().serializeToString(xml));
         return zip.generateAsync({ type: "blob", mimeType: WORD_MIME, compression: "DEFLATE" });
+    }
+
+    function downloadActFile(blob, fileName) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = fileName;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+    }
+
+    async function generateDraftAct() {
+        if (actGenerating) return;
+        const dateValue = actDateInput.value;
+        const timeValue = actTimeInput.value;
+        const number = Number(numberInput.value);
+        if (!dateValue || !timeValue || `${dateValue}T${timeValue}` < OPENING_AT || `${dateValue}T${timeValue}` > localDateTimeValue()) {
+            setStatus(actStatus, "Qaralama üçün aktın tarixini və saatını yoxla.", "error");
+            return;
+        }
+        if (!numberInput.value || !Number.isSafeInteger(number) || number < 1 || number >= Number.MAX_SAFE_INTEGER) {
+            setStatus(actStatus, "Akt nömrəsinə müsbət tam ədəd yaz.", "error");
+            numberInput.focus();
+            return;
+        }
+        actGenerating = true;
+        actGenerateButton.disabled = true;
+        draftButton.disabled = true;
+        setStatus(actStatus, "Word qaralaması hazırlanır…");
+        try {
+            const actuals = collectActualBalances();
+            const blob = await buildActDocument(number, dateValue, timeValue, actuals, true);
+            const dateLabel = dateValue.split("-").reverse().join("-");
+            downloadActFile(blob, `qaralama-akt-${number}-yanacaq-yag-${dateLabel}.docx`);
+            setStatus(actStatus, "Word qaralaması endirildi. Rəqəmləri və nömrəni yoxla. Qaralama bazada saxlanmadı.", "success");
+        } catch (error) {
+            setStatus(actStatus, error.message || "Word qaralamasını hazırlamaq olmadı.", "error");
+        } finally {
+            actGenerating = false;
+            actGenerateButton.disabled = false;
+            draftButton.disabled = false;
+        }
     }
 
     async function generateAct() {
@@ -1000,14 +1051,7 @@
             await saveAct(number, expectedSequence, dateValue, timeValue, actuals, balances, reconcile);
             const dateLabel = dateValue.split("-").reverse().join("-");
             const fileName = `akt-${number}-yanacaq-yag-${dateLabel}.docx`;
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = fileName;
-            document.body.append(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1200);
+            downloadActFile(blob, fileName);
             numberEdited = false;
             await refreshData();
             setStatus(actStatus, `Akt ${number} Word faylı kimi endirildi.`, "success");
@@ -1039,4 +1083,5 @@
     actDateInput.addEventListener("change", renderActInputs);
     actTimeInput.addEventListener("change", renderActInputs);
     actGenerateButton.addEventListener("click", () => { void generateAct(); });
+    draftButton.addEventListener("click", () => { void generateDraftAct(); });
 })();
