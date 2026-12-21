@@ -66,6 +66,89 @@ service cloud.firestore {
       match /tokens/{tokenId} {
         allow read, write: if canUseAccountData(uid);
       }
+
+      match /fuelOilTransactions/{transactionId} {
+        allow get, list: if canUseAccountData(uid);
+
+        allow create: if canUseAccountData(uid)
+          && request.resource.data.keys().hasOnly([
+            "type", "itemId", "itemName", "itemType", "unit", "quantity", "dateTime",
+            "machine", "plate", "meterReading", "note", "createdBy", "createdAt"
+          ])
+          && request.resource.data.keys().hasAll([
+            "type", "itemId", "itemName", "itemType", "unit", "quantity", "dateTime",
+            "machine", "plate", "meterReading", "note", "createdBy", "createdAt"
+          ])
+          && request.resource.data.type in ["receipt", "issue", "adjustment"]
+          && request.resource.data.itemId is string
+          && request.resource.data.itemId.size() > 0
+          && request.resource.data.itemId.size() <= 100
+          && request.resource.data.itemName is string
+          && request.resource.data.itemName.size() > 0
+          && request.resource.data.itemName.size() <= 160
+          && request.resource.data.itemType is string
+          && request.resource.data.itemType.size() <= 80
+          && request.resource.data.unit == "litr"
+          && request.resource.data.quantity is number
+          && ((request.resource.data.type == "adjustment" && request.resource.data.quantity != 0)
+            || (request.resource.data.type in ["receipt", "issue"] && request.resource.data.quantity > 0))
+          && request.resource.data.dateTime is string
+          && request.resource.data.dateTime.size() == 16
+          && request.resource.data.machine is string
+          && request.resource.data.machine.size() <= 160
+          && request.resource.data.plate is string
+          && request.resource.data.plate.size() <= 40
+          && (request.resource.data.meterReading == null || request.resource.data.meterReading is number)
+          && request.resource.data.note is string
+          && request.resource.data.note.size() <= 500
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+
+      match /fuelOilActs/{actId} {
+        allow get, list: if canUseAccountData(uid);
+
+        allow create: if canUseAccountData(uid)
+          && request.resource.data.keys().hasOnly([
+            "number", "date", "time", "unit", "items", "reconciled", "createdBy", "createdAt"
+          ])
+          && request.resource.data.keys().hasAll([
+            "number", "date", "time", "unit", "items", "reconciled", "createdBy", "createdAt"
+          ])
+          && request.resource.data.number is int
+          && request.resource.data.number >= 1
+          && request.resource.data.date is string
+          && request.resource.data.date.size() == 10
+          && request.resource.data.time is string
+          && request.resource.data.time.size() == 5
+          && request.resource.data.unit == "litr"
+          && request.resource.data.items is list
+          && request.resource.data.items.size() > 0
+          && request.resource.data.items.size() <= 30
+          && request.resource.data.reconciled is bool
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+
+      match /fuelOilSettings/{settingId} {
+        allow get: if canUseAccountData(uid) && settingId == "actSequence";
+
+        allow create, update: if canUseAccountData(uid)
+          && settingId == "actSequence"
+          && request.resource.data.keys().hasOnly(["lastNumber", "revision", "updatedAt"])
+          && request.resource.data.keys().hasAll(["lastNumber", "revision", "updatedAt"])
+          && request.resource.data.lastNumber is int
+          && request.resource.data.lastNumber >= 11
+          && request.resource.data.revision is int
+          && request.resource.data.revision >= 1
+          && request.resource.data.updatedAt == request.time;
+
+        allow list, delete: if false;
+      }
     }
 
     match /warehousePlans/{warehouseId} {
