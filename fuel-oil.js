@@ -236,6 +236,9 @@
     const actStatus = document.getElementById("fuel-oil-act-status");
     const actGenerateButton = document.getElementById("fuel-oil-generate-act");
     const reconcileCheckbox = document.getElementById("fuel-oil-reconcile");
+    const dashboardUsageMonth = document.getElementById("home-fuel-usage-month");
+    const dashboardUsageChart = document.getElementById("home-fuel-usage-chart");
+    const dashboardUsageStatus = document.getElementById("home-fuel-usage-status");
 
     const draftButton = document.createElement("button");
     draftButton.type = "button";
@@ -295,6 +298,97 @@
 
     function formatQuantity(value) {
         return new Intl.NumberFormat("az-AZ", { maximumFractionDigits: 3 }).format(Number(value) || 0);
+    }
+
+    function renderDashboardFuelUsage() {
+        if (!dashboardUsageMonth || !dashboardUsageChart || !dashboardUsageStatus) return;
+        const dieselIssues = transactions.filter(record => record.type === "issue" && record.itemId === "diesel" && /^\d{4}-\d{2}/.test(String(record.dateTime || "")));
+        const monthKeys = [...new Set(dieselIssues.map(record => String(record.dateTime).slice(0, 7)))].sort().reverse();
+        const currentMonth = localDateValue().slice(0, 7);
+        if (!monthKeys.includes(currentMonth)) monthKeys.unshift(currentMonth);
+
+        const selectedMonth = monthKeys.includes(dashboardUsageMonth.value)
+            ? dashboardUsageMonth.value
+            : (monthKeys.includes(currentMonth) ? currentMonth : monthKeys[0]);
+        dashboardUsageMonth.replaceChildren();
+        monthKeys.forEach(key => {
+            const [year, month] = key.split("-").map(Number);
+            const option = document.createElement("option");
+            option.value = key;
+            option.textContent = new Intl.DateTimeFormat("az-AZ", { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1));
+            dashboardUsageMonth.append(option);
+        });
+        dashboardUsageMonth.value = selectedMonth;
+
+        const byEquipment = new Map();
+        dieselIssues.filter(record => String(record.dateTime).startsWith(selectedMonth)).forEach(record => {
+            const machine = String(record.machine || "Adsız texnika").trim() || "Adsız texnika";
+            const plate = String(record.plate || "").trim();
+            const key = `${machine.toLocaleLowerCase("az-AZ")}\u0000${plate.toLocaleLowerCase("az-AZ")}`;
+            const item = byEquipment.get(key) || { machine, plate, liters: 0 };
+            item.liters += numberValue(record.quantity);
+            byEquipment.set(key, item);
+        });
+        const ranked = [...byEquipment.values()].sort((a, b) => b.liters - a.liters || a.machine.localeCompare(b.machine, "az" )).slice(0, 5);
+        dashboardUsageChart.replaceChildren();
+
+        if (!ranked.length) {
+            dashboardUsageChart.classList.add("is-empty");
+            dashboardUsageChart.style.gridTemplateColumns = "";
+            const empty = document.createElement("span");
+            empty.textContent = "Bu ay dizel verilişi qeydə alınmayıb";
+            dashboardUsageChart.append(empty);
+            dashboardUsageStatus.textContent = "Aylıq göstərici texnikaya verilən dizel qeydlərindən hesablanır.";
+            return;
+        }
+
+        dashboardUsageChart.classList.remove("is-empty");
+        dashboardUsageChart.style.gridTemplateColumns = `repeat(${ranked.length}, minmax(0, 1fr))`;
+        const maximum = Math.max(...ranked.map(item => item.liters), 1);
+        ranked.forEach((item, index) => {
+            const column = document.createElement("div");
+            column.className = `desktop-fuel-usage-column${index === 0 ? " is-top" : ""}`;
+            column.title = `${item.machine}${item.plate ? ` · ${item.plate}` : ""}: ${formatQuantity(item.liters)} litr`;
+            const value = document.createElement("strong");
+            value.className = "desktop-fuel-usage-value";
+            value.textContent = formatQuantity(item.liters);
+            const barTrack = document.createElement("div");
+            barTrack.className = "desktop-fuel-usage-bar-track";
+            const bar = document.createElement("span");
+            bar.className = "desktop-fuel-usage-bar";
+            bar.style.height = `${Math.max(8, Math.round(item.liters / maximum * 100))}%`;
+            barTrack.append(bar);
+            const label = document.createElement("span");
+            label.className = "desktop-fuel-usage-machine";
+            label.textContent = item.machine;
+            const plate = document.createElement("small");
+            plate.className = "desktop-fuel-usage-plate";
+            plate.textContent = item.plate || "Texnika";
+            column.append(value, barTrack, label, plate);
+            dashboardUsageChart.append(column);
+        });
+        const total = ranked.reduce((sum, item) => sum + item.liters, 0);
+        dashboardUsageStatus.textContent = `Reytinqdə ${ranked.length} texnika · birlikdə ${formatQuantity(total)} litr`;
+    }
+
+    async function loadDashboardFuelUsage() {
+        if (!dashboardUsageChart) return;
+        if (!currentAuthUser?.uid || !firebaseDb) {
+            dashboardUsageStatus.textContent = "Göstəricini görmək üçün hesaba daxil olun.";
+            return;
+        }
+        dashboardUsageStatus.textContent = "Yanacaq qeydləri yüklənir…";
+        try {
+            const snapshot = await transactionRef().get();
+            transactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            renderDashboardFuelUsage();
+        } catch (error) {
+            dashboardUsageChart.replaceChildren();
+            dashboardUsageChart.classList.add("is-empty");
+            dashboardUsageStatus.textContent = error.code === "permission-denied"
+                ? "Yanacaq hesabatına baxmaq üçün Firestore qaydalarını yayımla."
+                : "Yanacaq qeydlərini yükləmək olmadı.";
+        }
     }
 
     function formatDateTime(value) {
@@ -402,6 +496,7 @@
             renderStockList();
             renderHistory();
             renderActInputs();
+            renderDashboardFuelUsage();
         } catch (error) {
             const permissionDenied = error.code === "permission-denied" || /permission|insufficient permissions/i.test(String(error.message || ""));
             stockList.innerHTML = "<p class=\"fuel-oil-empty\">Məlumat yüklənmədi.</p>";
@@ -692,18 +787,30 @@
 
     async function loadActTemplate() {
         if (!window.JSZip) throw new Error("Word üçün vendor/jszip.min.js faylı yüklənməyib.");
+        const requiredTokens = ["{{ACT_NUMBER}}", "{{ACT_DATE}}", "{{ACT_TIME}}", "{{ACT_YEAR}}"];
         try {
             const response = await fetch(TEMPLATE_PATH, { cache: "no-store" });
             if (response.ok) {
                 const zip = await window.JSZip.loadAsync(await response.arrayBuffer());
-                if (zip.file("word/document.xml")) return zip;
+                const documentFile = zip.file("word/document.xml");
+                if (documentFile) {
+                    const documentXml = await documentFile.async("string");
+                    if (requiredTokens.every(token => documentXml.includes(token))) return zip;
+                    console.warn("Xarici akt şablonunda dinamik sahələr çatışmır; daxili şablondan istifadə olunur.");
+                }
             }
         } catch (error) {
             // The included template also works when the optional file is unavailable.
         }
         const binary = atob(DEFAULT_TEMPLATE_BASE64);
         const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
-        return window.JSZip.loadAsync(bytes);
+        const fallbackZip = await window.JSZip.loadAsync(bytes);
+        const fallbackFile = fallbackZip.file("word/document.xml");
+        const fallbackXml = fallbackFile ? await fallbackFile.async("string") : "";
+        if (!requiredTokens.every(token => fallbackXml.includes(token))) {
+            throw new Error("Daxili Word akt şablonunda tarix və akt nömrəsi sahələri yoxdur.");
+        }
+        return fallbackZip;
     }
 
     async function buildActDocument(number, dateValue, timeValue, actuals, isDraft = false) {
@@ -847,6 +954,8 @@
     fillMaterialSelect();
     setCurrentMovementDate();
     updateOperationFields();
+    dashboardUsageMonth?.addEventListener("change", renderDashboardFuelUsage);
+    window.refreshFuelOilDashboardUsage = loadDashboardFuelUsage;
 
     openButton.addEventListener("click", () => { void openFuelOilSection(); });
     backButton.addEventListener("click", () => showView("home"));
