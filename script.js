@@ -1423,10 +1423,19 @@ homeCalculator?.addEventListener("keydown", event => {
 });
 const homeDashboardKpiGrid = document.querySelector("#home-view .dashboard-kpi-grid");
 const homeDashboardKpiCard = homeDashboardKpiGrid?.querySelector(".dashboard-kpi-card");
+const homeDashboardFuelUsageCard = document.getElementById("home-fuel-usage");
 function syncHomeCalculatorWidth() {
     if (!homeCalculator || !homeDashboardKpiCard || !desktopSidebarQuery.matches) return;
     const width = homeDashboardKpiCard.getBoundingClientRect().width;
-    if (width > 0) homeCalculator.style.width = `${Math.round(width)}px`;
+    if (width > 0) {
+        const cardWidth = `${Math.round(width)}px`;
+        homeCalculator.style.width = cardWidth;
+        if (homeDashboardFuelUsageCard) {
+            homeDashboardFuelUsageCard.style.width = cardWidth;
+            const cardHeight = homeCalculator.getBoundingClientRect().height;
+            if (cardHeight > 0) homeDashboardFuelUsageCard.style.height = `${Math.round(cardHeight)}px`;
+        }
+    }
 }
 if (homeDashboardKpiGrid && homeDashboardKpiCard) {
     if (typeof ResizeObserver === "function") {
@@ -1596,13 +1605,13 @@ function applyTheme(theme) {
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", darkMode ? "#111214" : "#f4f5f6");
 }
 
-let savedTheme = "light";
-try { savedTheme = localStorage.getItem("liman-theme-mode") || "light"; } catch (_) {}
+let savedTheme = "dark";
+try { savedTheme = localStorage.getItem("liman-theme-mode-v2") || "dark"; } catch (_) {}
 applyTheme(savedTheme);
 themeToggle?.addEventListener("click", () => {
     const nextTheme = document.body.dataset.theme === "dark" ? "light" : "dark";
     applyTheme(nextTheme);
-    try { localStorage.setItem("liman-theme-mode", nextTheme); } catch (_) {}
+    try { localStorage.setItem("liman-theme-mode-v2", nextTheme); } catch (_) {}
 });
 
 function syncMenuLayout() {
@@ -1890,6 +1899,10 @@ function enableFuelOilFallback() {
 function showView(view) {
     document.title = view === "english-practice" ? "Word Shuffle" : "Liman Anbarı";
     if (view === "approvals" && currentAuthUser?.uid !== LIMAN_ADMIN_UID) view = "home";
+    appMenu?.querySelectorAll("[data-menu-view]").forEach(button => {
+        if (button.dataset.menuView === view) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+    });
     const mobileNavView = view === "barcode" ? "scan" : view;
     mobileBottomNav?.querySelectorAll("[data-mobile-nav-view]").forEach(button => {
         const active = button.dataset.mobileNavView === mobileNavView;
@@ -1900,7 +1913,10 @@ function showView(view) {
     if (view === "barcode") void stopScanner();
     else void stopBarcodeScanner();
     document.body.classList.toggle("home-screen", view === "home");
-    if (view === "home") startHomeCardRotation();
+    if (view === "home") {
+        startHomeCardRotation();
+        window.refreshFuelOilDashboardUsage?.();
+    }
     else stopHomeCardRotation();
     document.body.classList.toggle("scan-screen", view === "scan");
     document.body.classList.toggle("barcode-screen", view === "barcode");
