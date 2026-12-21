@@ -21,7 +21,6 @@ function authorizeMarayWater() {
   const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
   getIssueStockLayout_(spreadsheet);
   formatIssueJournalRows_(getIssueJournalLayout_(spreadsheet));
-  getIssueSignatureFolder_();
   getBarcodeProductSheet_(spreadsheet);
   getBarcodeMovementSheet_(spreadsheet);
   refreshBarcodeProductSummary_(spreadsheet);
@@ -50,9 +49,6 @@ function doGet(e) {
       const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
       const records = readIssueStock_(spreadsheet);
       return output_({ ok: true, stockValue: calculateCurrentStockValue_(spreadsheet, records) }, callback);
-    }
-    if (parameters.mode === "signatures") {
-      return output_({ ok: true, signatures: readIssueSignaturesForMonth_(SpreadsheetApp.openById(SPREADSHEET_ID), parameters.month) }, callback);
     }
     if (parameters.mode === "status") {
       requireIssueAdministrator_(uid);
@@ -742,7 +738,7 @@ function issueBarcodeStock_(spreadsheet, rawRecord) {
   const journalRecord = validateIssueRecord_({
     id: journalId, code: barcode, name: found.product.name, unit: found.product.unit,
     quantity: quantity, department: rawRecord.department, recipient: rawRecord.recipient,
-    purpose: rawRecord.purpose, date: rawRecord.date, signature: rawRecord.signature
+    purpose: rawRecord.purpose, date: rawRecord.date
   });
   const unknownPriceQuantity = Number(stock.unknownPriceQuantity) || 0;
   const pricedIssueQuantity = Math.max(0, quantity - unknownPriceQuantity);
@@ -809,7 +805,7 @@ function issueBarcodeStockBatch_(spreadsheet, rawRecord) {
       journal: validateIssueRecord_({
         id: journalId, code: barcode, name: stock.name, unit: stock.unit,
         quantity: quantity, department: rawRecord.department, recipient: rawRecord.recipient,
-        purpose: rawRecord.purpose, date: rawRecord.date, signature: rawRecord.signature
+        purpose: rawRecord.purpose, date: rawRecord.date
       })
     };
   });
@@ -838,12 +834,6 @@ function issueBarcodeStockBatch_(spreadsheet, rawRecord) {
       try {
         const rowNumber = findIssueJournalRequestRow_(journal, id);
         if (!rowNumber) return;
-        const signatureFileId = String(journal.sheet.getRange(rowNumber, journal.signatureFileColumn).getDisplayValue() || "").trim();
-        journal.sheet.getImages().forEach(function (image) {
-          const anchor = image.getAnchorCell();
-          if (anchor.getRow() === rowNumber && anchor.getColumn() === journal.signatureColumn) image.remove();
-        });
-        if (signatureFileId) DriveApp.getFileById(signatureFileId).setTrashed(true);
         journal.sheet.deleteRow(rowNumber);
       } catch (rollbackError) { console.error("Toplu təhvil jurnalının geri qaytarılması alınmadı:", rollbackError); }
     });
@@ -933,15 +923,11 @@ function getIssueJournalLayout_(spreadsheet) {
   const purposeColumn = columns.purpose || ensureIssueJournalColumn_(sheet, headerRow, "Hara üçün istifadə olunacaq",
     ["Hara üçün istifadə olunacaq", "İstifadə məqsədi", "İstifadə yeri"], 10);
   columns.purpose = purposeColumn;
-  const signatureColumn = ensureIssueJournalColumn_(sheet, headerRow, "İmza", ["İmza", "Təhvil alanın imzası"], Math.max(10, purposeColumn + 1));
-  const signatureFileColumn = ensureIssueJournalColumn_(sheet, headerRow, "İmza fayl ID", ["İmza fayl ID"], signatureColumn + 1);
   sheet.setColumnWidth(purposeColumn, 220);
-  sheet.setColumnWidth(signatureColumn, 160);
-  sheet.getRange(headerRow, signatureColumn).setBackground("#ffffff").setFontColor("#19324b").setFontWeight("bold");
-  sheet.hideColumns(signatureFileColumn);
   return { sheet: sheet, headerRow: headerRow, columns: columns, idColumn: 9,
-    purposeColumn: purposeColumn, signatureColumn: signatureColumn, signatureFileColumn: signatureFileColumn,
-    visibleLastColumn: Math.max(purposeColumn, signatureColumn) };
+    purposeColumn: purposeColumn,
+    visibleLastColumn: Math.max(purposeColumn, 9, columns.date, columns.code, columns.name,
+      columns.quantity, columns.unit, columns.department, columns.recipient, columns.number) };
 }
 
 function ensureIssueJournalColumn_(sheet, headerRow, headerName, aliases, startColumn) {
@@ -960,11 +946,10 @@ function ensureIssueJournalColumn_(sheet, headerRow, headerName, aliases, startC
     if (!empty) continue;
     sheet.getRange(headerRow, column).setValue(headerName)
       .setFontWeight("bold").setBackground("#ffffff").setFontColor("#19324b");
-    if (normalizeIssueText_(headerName) === "imza") sheet.setColumnWidth(column, 160);
     if (normalizeIssueText_(headerName) === "hara ucun istifade olunacaq") sheet.setColumnWidth(column, 220);
     return column;
   }
-  throw new Error("Paylama Jurnalında imza üçün boş sütun tapılmadı.");
+  throw new Error("Paylama Jurnalında yeni sütun üçün boş yer tapılmadı.");
 }
 
 function formatIssueJournalRows_(journal) {
@@ -976,12 +961,6 @@ function formatIssueJournalRows_(journal) {
     .setBackground("#ffffff").setVerticalAlignment("middle")
     .setBorder(true, true, true, true, true, true, "#434343", SpreadsheetApp.BorderStyle.SOLID);
   journal.sheet.setRowHeights(firstDataRow, rowCount, 34);
-  journal.sheet.setColumnWidth(journal.signatureColumn, 160);
-  journal.sheet.getImages().forEach(function (image) {
-    const anchor = image.getAnchorCell();
-    if (anchor.getColumn() !== journal.signatureColumn || anchor.getRow() < firstDataRow || anchor.getRow() > lastRow) return;
-    image.setWidth(150).setHeight(30).setAnchorCellXOffset(5).setAnchorCellYOffset(4);
-  });
 }
 
 function readIssueStock_(spreadsheet) {
@@ -1405,44 +1384,6 @@ function parseStockValueDate_(value, displayValue) {
   return isNaN(parsed.getTime()) ? null : parsed;
 }
 
-function readIssueSignaturesForMonth_(spreadsheet, monthKey) {
-  const month = String(monthKey || "").trim();
-  if (!/^\d{4}-\d{2}$/.test(month)) throw new Error("Hesabat ayı düzgün deyil.");
-  const journal = getIssueJournalLayout_(spreadsheet);
-  const lastRow = journal.sheet.getLastRow();
-  if (lastRow <= journal.headerRow) return [];
-  const count = lastRow - journal.headerRow;
-  const dates = journal.sheet.getRange(journal.headerRow + 1, journal.columns.date, count, 1).getValues();
-  const fileIds = journal.sheet.getRange(journal.headerRow + 1, journal.signatureFileColumn, count, 1).getDisplayValues();
-  const timeZone = spreadsheet.getSpreadsheetTimeZone();
-  const signatures = [];
-  fileIds.forEach(function (row, index) {
-    const fileId = String(row[0] || "").trim();
-    if (!fileId) return;
-    const dateValue = dates[index][0];
-    const dateMonth = dateValue instanceof Date
-      ? Utilities.formatDate(dateValue, timeZone, "yyyy-MM")
-      : String(dateValue || "").slice(0, 7);
-    if (dateMonth !== month) return;
-    const blob = DriveApp.getFileById(fileId).getBlob();
-    if (blob.getContentType() !== "image/png") throw new Error("Paylama jurnalında imza şəkli PNG formatında deyil.");
-    signatures.push({ row: journal.headerRow + index + 1, base64: Utilities.base64Encode(blob.getBytes()) });
-  });
-  return signatures;
-}
-
-function getIssueSignatureFolder_() {
-  const properties = PropertiesService.getScriptProperties();
-  const propertyKey = "LIMAN_ISSUE_SIGNATURE_FOLDER_ID";
-  const existingId = properties.getProperty(propertyKey);
-  if (existingId) {
-    try { return DriveApp.getFolderById(existingId); } catch (_) { properties.deleteProperty(propertyKey); }
-  }
-  const folder = DriveApp.createFolder("Liman Anbarı · Təhvil imzaları");
-  properties.setProperty(propertyKey, folder.getId());
-  return folder;
-}
-
 function issueStockAndAppendJournal_(spreadsheet, record) {
   const cached = CacheService.getScriptCache().get("liman-issue:" + record.id);
   if (cached) return JSON.parse(cached);
@@ -1481,12 +1422,6 @@ function issueStockAndAppendJournal_(spreadsheet, record) {
     try {
       if (!stock.formula) balanceCell.setValue(oldQuantity);
       if (issuedCell && !stock.issuedFormula) issuedCell.setValue(stock.issuedQuantity);
-      const signatureFileId = String(journal.sheet.getRange(journalRow, journal.signatureFileColumn).getDisplayValue() || "").trim();
-      journal.sheet.getImages().forEach(function (image) {
-        const anchor = image.getAnchorCell();
-        if (anchor.getRow() === journalRow && anchor.getColumn() === journal.signatureColumn) image.remove();
-      });
-      if (signatureFileId) DriveApp.getFileById(signatureFileId).setTrashed(true);
       if (journal.sheet.getLastRow() >= journalRow) journal.sheet.deleteRow(journalRow);
       SpreadsheetApp.flush();
     } catch (_) {}
@@ -1555,9 +1490,7 @@ function appendIssueJournalRow_(journal, record) {
   const sheet = journal.sheet;
   const rowNumber = Math.max(sheet.getLastRow() + 1, journal.headerRow + 1);
   const columns = journal.columns;
-  const signatureBlob = Utilities.newBlob(Utilities.base64Decode(record.signatureBase64), "image/png", record.id + ".png");
-  const signatureFile = getIssueSignatureFolder_().createFile(signatureBlob).setName(record.id + ".png");
-  const values = Array(Math.max(journal.signatureFileColumn, journal.columns.purpose || 0)).fill("");
+  const values = Array(Math.max(journal.idColumn, journal.visibleLastColumn)).fill("");
   if (columns.number > 0) values[columns.number - 1] = countIssueJournalRows_(journal) + 1;
   values[columns.date - 1] = dateValue_(record.date);
   if (columns.code > 0) values[columns.code - 1] = safeText_(record.code, 100);
@@ -1568,24 +1501,7 @@ function appendIssueJournalRow_(journal, record) {
   values[columns.recipient - 1] = safeText_(record.recipient, 120);
   if (columns.purpose > 0) values[columns.purpose - 1] = safeText_(record.purpose, 240);
   values[journal.idColumn - 1] = record.id;
-  values[journal.signatureFileColumn - 1] = signatureFile.getId();
-  try {
-    sheet.getRange(rowNumber, 1, 1, values.length).setValues([values]);
-    const image = sheet.insertImage(signatureBlob, journal.signatureColumn, rowNumber);
-    image.setWidth(150).setHeight(30).setAnchorCellXOffset(5).setAnchorCellYOffset(4)
-      .setAltTextTitle("Təhvil alanın imzası")
-      .setAltTextDescription("Bu paylama sətrinə əlavə edilmiş imza");
-  } catch (error) {
-    try {
-      sheet.getImages().forEach(function (image) {
-        const anchor = image.getAnchorCell();
-        if (anchor.getRow() === rowNumber && anchor.getColumn() === journal.signatureColumn) image.remove();
-      });
-      if (sheet.getLastRow() >= rowNumber) sheet.deleteRow(rowNumber);
-    } catch (_) {}
-    try { signatureFile.setTrashed(true); } catch (_) {}
-    throw new Error("İmza şəkli jurnal vərəqinə yazılmadı; təhvil təsdiqlənmədi. " + safeErrorMessage_(error));
-  }
+  sheet.getRange(rowNumber, 1, 1, values.length).setValues([values]);
   try {
     sheet.setRowHeight(rowNumber, 34);
     sheet.getRange(rowNumber, 1, 1, journal.visibleLastColumn)
@@ -1628,9 +1544,6 @@ function validateIssueRecord_(record) {
   const purpose = String(record.purpose || "").trim();
   const quantity = Number(record.quantity);
   const date = String(record.date || "").trim();
-  const signatureMatch = String(record.signature || "").match(/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/);
-  if (!signatureMatch || signatureMatch[1].length > 100000) throw new Error("İmza boşdur və ya şəkil ölçüsü çox böyükdür. Yenidən imza çəkin.");
-  try { Utilities.base64Decode(signatureMatch[1]); } catch (_) { throw new Error("İmza şəkli oxuna bilmədi. Yenidən imza çəkin."); }
   const parsedDate = dateValue_(date);
   if (!name || name.length > 200) throw new Error("Malın adı düzgün deyil.");
   if (!department || department.length > 120) throw new Error("Şöbənin adını düzgün yazın.");
@@ -1643,8 +1556,7 @@ function validateIssueRecord_(record) {
       || parsedDate.getMonth() + 1 !== Number(date.slice(5, 7))
       || parsedDate.getDate() !== Number(date.slice(8, 10))) throw new Error("Tarix düzgün deyil.");
   return { id: id, name: name, code: code, shelf: shelf, sheetRow: sheetRow, department: department,
-    recipient: recipient, purpose: purpose, quantity: quantity, unit: String(record.unit || "").trim(), date: date,
-    signatureBase64: signatureMatch[1] };
+    recipient: recipient, purpose: purpose, quantity: quantity, unit: String(record.unit || "").trim(), date: date };
 }
 
 function findIssueHeaderRow_(sheet, predicate) {

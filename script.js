@@ -13,7 +13,7 @@ let issueReturnView = "home";
 let issueGoodsSaving = false;
 let issueGoodsApiReady = false;
 let distributionRecords = [];
-let distributionSignatureCache = new Map();
+
 let meterRecords = [];
 let meterMonthRecords = [];
 let meterTariffs = { electricity: null, gas: null, water: null };
@@ -1548,59 +1548,7 @@ const barcodeReceiptCloseButton = document.getElementById("barcode-receipt-close
 const barcodeReceiptCancelButton = document.getElementById("barcode-receipt-cancel");
 const barcodeManualForm = document.getElementById("barcode-manual-form");
 const barcodeManualCode = document.getElementById("barcode-manual-code");
-const issueSignatureCanvas = document.getElementById("issue-signature");
-const issueSignatureClear = document.getElementById("issue-signature-clear");
-let issueSignatureHasInk = false;
-let issueSignaturePointer = null;
 let barcodeLookupSequence = 0;
-
-function resetIssueSignature() {
-    issueSignatureCanvas.getContext("2d").clearRect(0, 0, issueSignatureCanvas.width, issueSignatureCanvas.height);
-    issueSignatureHasInk = false;
-    issueSignaturePointer = null;
-}
-
-function issueSignaturePoint(event) {
-    const bounds = issueSignatureCanvas.getBoundingClientRect();
-    return {
-        x: (event.clientX - bounds.left) * issueSignatureCanvas.width / bounds.width,
-        y: (event.clientY - bounds.top) * issueSignatureCanvas.height / bounds.height
-    };
-}
-
-issueSignatureCanvas.addEventListener("pointerdown", event => {
-    if (issueSignaturePointer !== null || (event.pointerType === "mouse" && event.button !== 0)) return;
-    event.preventDefault();
-    issueSignaturePointer = event.pointerId;
-    issueSignatureCanvas.setPointerCapture(event.pointerId);
-    const point = issueSignaturePoint(event);
-    const context = issueSignatureCanvas.getContext("2d");
-    context.fillStyle = "#19324b";
-    context.beginPath();
-    context.arc(point.x, point.y, 1.5, 0, Math.PI * 2);
-    context.fill();
-    context.strokeStyle = "#19324b";
-    context.lineWidth = 3;
-    context.lineCap = "round";
-    context.lineJoin = "round";
-    context.beginPath();
-    context.moveTo(point.x, point.y);
-    issueSignatureHasInk = true;
-});
-issueSignatureCanvas.addEventListener("pointermove", event => {
-    if (event.pointerId !== issueSignaturePointer) return;
-    event.preventDefault();
-    const point = issueSignaturePoint(event);
-    const context = issueSignatureCanvas.getContext("2d");
-    context.lineTo(point.x, point.y);
-    context.stroke();
-});
-["pointerup", "pointercancel", "lostpointercapture"].forEach(type => {
-    issueSignatureCanvas.addEventListener(type, event => {
-        if (event.pointerId === issueSignaturePointer) issueSignaturePointer = null;
-    });
-});
-issueSignatureClear.addEventListener("click", resetIssueSignature);
 const issueGoodsDialogCloseButton = document.getElementById("issue-goods-dialog-close");
 const issueGoodsCancelButton = document.getElementById("issue-goods-cancel");
 const actionToast = document.getElementById("action-toast");
@@ -3825,7 +3773,6 @@ function openIssueGoodsDialog(item, _index, barcodeProduct = null) {
         return;
     }
     barcodeIssueBatchMode = false;
-    resetIssueSignature();
     barcodeIssueProduct = barcodeProduct;
     issueGoodsQuantityField.hidden = false;
     issueGoodsQuantityInput.required = true;
@@ -4063,17 +4010,11 @@ async function submitIssueGoods(event) {
         issueGoodsFormStatus.textContent = "Mal vermə serveri hazır deyil; cədvələ heç nə yazılmadı.";
         return;
     }
-    if (!issueSignatureHasInk) {
-        issueGoodsFormStatus.textContent = "Təhvil alanın imzasını sahəyə çəkin.";
-        issueSignatureCanvas.scrollIntoView({ block: "nearest" });
-        return;
-    }
     const commonRecord = {
         department: issueGoodsDepartmentInput.value.trim(),
         recipient: issueGoodsRecipientInput.value.trim(),
         purpose: issueGoodsPurposeInput.value.trim(),
-        date: issueGoodsDateInput.value || localDateInputValue(),
-        signature: issueSignatureCanvas.toDataURL("image/png")
+        date: issueGoodsDateInput.value || localDateInputValue()
     };
     const record = barcodeBatch && barcodeIssuePendingRecord ? barcodeIssuePendingRecord : barcodeBatch ? {
         id: barcodeIssueCartRequestId || `bc-batch-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
@@ -4490,7 +4431,6 @@ function openBarcodeIssueBatchDialog() {
         return;
     }
     barcodeIssueBatchMode = true;
-    resetIssueSignature();
     barcodeIssueProduct = null;
     selectedIssueStockItem = { "Malın Adı": "Bir neçə mal", "Kod": "Ştrix-kodlu səbət", "Say": "1" };
     issueGoodsForm.reset();
@@ -6620,7 +6560,7 @@ function normalizeJournalHeader(value) {
 
 function renderDistributionRows(rows) {
     distributionRecords = [];
-    distributionSignatureCache.clear();
+    
     const headerIndex = rows.findIndex(row => {
         const headers = row.map(normalizeJournalHeader);
         return headers.some(value => value.includes("tarix"))
@@ -7186,16 +7126,15 @@ function renderSelectedDistributionMonthlyRows() {
     });
 }
 
-function buildMonthlyDistributionWorksheet(records, monthKey, signatureImages) {
+function buildMonthlyDistributionWorksheet(records, monthKey) {
     const monthLabel = monthlyReportLabel(monthKey);
     const departments = new Set(records.map(({ row }) => normalizeSearchText(row[distributionColumnIndexes.department])).filter(Boolean));
     const lastRow = Math.max(4, records.length + 4);
-    const signedRows = new Set(signatureImages.map(image => image.reportRow));
     const rows = [
         `<row r="1" ht="34" customHeight="1">${inlineExcelCell("A1", `AYLIQ PAYLAMA HESABATI · ${monthLabel.toLocaleUpperCase("az-AZ")}`, 1)}</row>`,
         `<row r="2" ht="27" customHeight="1">${inlineExcelCell("A2", "Hesabat ayı", 2)}${inlineExcelCell("B2", monthLabel, 3)}${inlineExcelCell("D2", "Paylama qeydləri", 2)}${numberExcelCell("E2", records.length, 6)}${inlineExcelCell("G2", "Şöbələr", 2)}${numberExcelCell("H2", departments.size, 6)}</row>`,
         `<row r="3" ht="8" customHeight="1"></row>`,
-        `<row r="4" ht="32" customHeight="1">${inlineExcelCell("A4", "№", 4)}${inlineExcelCell("B4", "Tarix", 4)}${inlineExcelCell("C4", "Malın kodu", 4)}${inlineExcelCell("D4", "Malın adı", 4)}${inlineExcelCell("E4", "Verilən miqdar", 4)}${inlineExcelCell("F4", "Ölçü vahidi", 4)}${inlineExcelCell("G4", "Hansı şöbəyə verildi", 4)}${inlineExcelCell("H4", "Malı götürən işçi", 4)}${inlineExcelCell("I4", "İmza", 4)}${inlineExcelCell("J4", "Hara üçün istifadə olunacaq", 4)}</row>`
+        `<row r="4" ht="32" customHeight="1">${inlineExcelCell("A4", "№", 4)}${inlineExcelCell("B4", "Tarix", 4)}${inlineExcelCell("C4", "Malın kodu", 4)}${inlineExcelCell("D4", "Malın adı", 4)}${inlineExcelCell("E4", "Verilən miqdar", 4)}${inlineExcelCell("F4", "Ölçü vahidi", 4)}${inlineExcelCell("G4", "Hansı şöbəyə verildi", 4)}${inlineExcelCell("H4", "Malı götürən işçi", 4)}${inlineExcelCell("I4", "Hara üçün istifadə olunacaq", 4)}</row>`
     ];
     records.forEach(({ row: values, date }, index) => {
         const rowNumber = index + 5;
@@ -7203,54 +7142,22 @@ function buildMonthlyDistributionWorksheet(records, monthKey, signatureImages) {
         const quantity = String(rawQuantity ?? "").trim()
             ? numberExcelCell(`E${rowNumber}`, parseIssueQuantity(rawQuantity), 6)
             : inlineExcelCell(`E${rowNumber}`, "—", 5);
-        const signatureMark = signedRows.has(rowNumber) ? "" : "—";
         const purpose = distributionColumnIndexes.purpose >= 0 ? values[distributionColumnIndexes.purpose] : "";
-        rows.push(`<row r="${rowNumber}" ht="58" customHeight="1">${numberExcelCell(`A${rowNumber}`, index + 1, 6)}${inlineExcelCell(`B${rowNumber}`, formatMonthlyReportDate(date), 5)}${inlineExcelCell(`C${rowNumber}`, values[distributionColumnIndexes.code] || "—", 5)}${inlineExcelCell(`D${rowNumber}`, values[distributionColumnIndexes.name] || "Adsız mal", 5)}${quantity}${inlineExcelCell(`F${rowNumber}`, values[distributionColumnIndexes.unit] || "—", 5)}${inlineExcelCell(`G${rowNumber}`, values[distributionColumnIndexes.department] || "—", 5)}${inlineExcelCell(`H${rowNumber}`, values[distributionColumnIndexes.recipient] || "—", 5)}${inlineExcelCell(`I${rowNumber}`, signatureMark, 5)}${inlineExcelCell(`J${rowNumber}`, purpose || "—", 5)}</row>`);
+        rows.push(`<row r="${rowNumber}" ht="58" customHeight="1">${numberExcelCell(`A${rowNumber}`, index + 1, 6)}${inlineExcelCell(`B${rowNumber}`, formatMonthlyReportDate(date), 5)}${inlineExcelCell(`C${rowNumber}`, values[distributionColumnIndexes.code] || "—", 5)}${inlineExcelCell(`D${rowNumber}`, values[distributionColumnIndexes.name] || "Adsız mal", 5)}${quantity}${inlineExcelCell(`F${rowNumber}`, values[distributionColumnIndexes.unit] || "—", 5)}${inlineExcelCell(`G${rowNumber}`, values[distributionColumnIndexes.department] || "—", 5)}${inlineExcelCell(`H${rowNumber}`, values[distributionColumnIndexes.recipient] || "—", 5)}${inlineExcelCell(`I${rowNumber}`, purpose || "—", 5)}</row>`);
     });
-    const drawing = signatureImages.length ? "<drawing r:id=\"rId2\"/>" : "";
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:J${lastRow}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="7" customWidth="1"/><col min="2" max="2" width="15" customWidth="1"/><col min="3" max="3" width="17" customWidth="1"/><col min="4" max="4" width="40" customWidth="1"/><col min="5" max="5" width="16" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/><col min="7" max="7" width="30" customWidth="1"/><col min="8" max="8" width="30" customWidth="1"/><col min="9" max="9" width="22" customWidth="1"/><col min="10" max="10" width="40" customWidth="1"/></cols><sheetData>${rows.join("")}</sheetData><autoFilter ref="A4:J${lastRow}"/><mergeCells count="1"><mergeCell ref="A1:J1"/></mergeCells><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>${drawing}</worksheet>`;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:I${lastRow}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="7" customWidth="1"/><col min="2" max="2" width="15" customWidth="1"/><col min="3" max="3" width="17" customWidth="1"/><col min="4" max="4" width="40" customWidth="1"/><col min="5" max="5" width="16" customWidth="1"/><col min="6" max="6" width="16" customWidth="1"/><col min="7" max="7" width="30" customWidth="1"/><col min="8" max="8" width="30" customWidth="1"/><col min="9" max="9" width="40" customWidth="1"/></cols><sheetData>${rows.join("")}</sheetData><autoFilter ref="A4:I${lastRow}"/><mergeCells count="1"><mergeCell ref="A1:I1"/></mergeCells><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
 }
 
-function buildMonthlyDistributionDrawing(signatureImages) {
-    const anchors = signatureImages.map((image, index) => {
-        const relationshipId = `rId${index + 1}`;
-        const extentWidth = 1428750;
-        const extentHeight = 285750;
-        const row = image.reportRow - 1;
-        return `<xdr:oneCellAnchor><xdr:from><xdr:col>8</xdr:col><xdr:colOff>38100</xdr:colOff><xdr:row>${row}</xdr:row><xdr:rowOff>19050</xdr:rowOff></xdr:from><xdr:ext cx="${extentWidth}" cy="${extentHeight}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${index + 1}" name="Təhvil imzası ${index + 1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="${relationshipId}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${extentWidth}" cy="${extentHeight}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`;
-    }).join("");
-    const relationships = signatureImages.map((_, index) => `<Relationship Id="rId${index + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/signature-${index + 1}.png"/>`).join("");
-    return {
-        xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${anchors}</xdr:wsDr>`,
-        relationships: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relationships}</Relationships>`
-    };
-}
-
-async function downloadMonthlyDistributionWorkbook(records, monthKey, signatureRecords = []) {
+async function downloadMonthlyDistributionWorkbook(records, monthKey) {
     if (typeof window.JSZip !== "function") throw new Error("Excel faylını yaratmaq üçün lazım olan hissə yüklənmədi.");
-    const signaturesBySheetRow = new Map(signatureRecords.map(signature => [Number(signature.row), String(signature.base64 || "")]));
-    const signatureImages = records.map((record, index) => ({
-        reportRow: index + 5,
-        base64: signaturesBySheetRow.get(Number(record.sheetRow)) || ""
-    })).filter(image => /^[A-Za-z0-9+/]+={0,2}$/.test(image.base64) && image.base64.length <= 100000);
-    const worksheet = buildMonthlyDistributionWorksheet(records, monthKey, signatureImages);
+    const worksheet = buildMonthlyDistributionWorksheet(records, monthKey);
     const zip = new window.JSZip();
-    const imageContentTypes = signatureImages.length
-        ? `<Default Extension="png" ContentType="image/png"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`
-        : "";
-    zip.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${imageContentTypes}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`);
+    zip.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`);
     zip.folder("_rels").file(".rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
     zip.folder("xl").file("workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Paylama hesabatı" sheetId="1" r:id="rId1"/></sheets></workbook>`);
     zip.folder("xl").folder("_rels").file("workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
     zip.folder("xl").file("styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Aptos"/></font><font><b/><sz val="16"/><color rgb="FF263B52"/><name val="Aptos Display"/></font><font><b/><sz val="10"/><color rgb="FF40566E"/><name val="Aptos"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF496986"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF0F4F8"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFDCE4EB"/></left><right style="thin"><color rgb="FFDCE4EB"/></right><top style="thin"><color rgb="FFDCE4EB"/></top><bottom style="thin"><color rgb="FFDCE4EB"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" applyFont="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
     zip.folder("xl").folder("worksheets").file("sheet1.xml", worksheet);
-    if (signatureImages.length) {
-        const drawing = buildMonthlyDistributionDrawing(signatureImages);
-        zip.folder("xl").folder("worksheets").folder("_rels").file("sheet1.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>`);
-        zip.folder("xl").folder("drawings").file("drawing1.xml", drawing.xml);
-        zip.folder("xl").folder("drawings").folder("_rels").file("drawing1.xml.rels", drawing.relationships);
-        signatureImages.forEach((image, index) => zip.folder("xl").folder("media").file(`signature-${index + 1}.png`, image.base64, { base64: true }));
-    }
     const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 6 }, mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -7299,17 +7206,9 @@ distributionMonthlyReportDownloadButton.addEventListener("click", async () => {
     distributionMonthlyReportStatus.textContent = `${monthlyReportLabel(monthKey)} hesabatı hazırlanır…`;
     try {
         const records = getSelectedMonthDistributionRecords().sort((a, b) => a.date - b.date);
-        const signaturePayload = currentAuthUser
-            ? await requestIssueGoodsApi("signatures", { month: monthKey })
-            : { signatures: [] };
-        if (currentAuthUser && !Array.isArray(signaturePayload.signatures)) {
-            throw new Error("Apps Script-i yeniləyib yayımlayın ki, Excel hesabatına imzalar əlavə olunsun.");
-        }
-        await downloadMonthlyDistributionWorkbook(records, monthKey, signaturePayload.signatures || []);
-        distributionMonthlyReportStatus.textContent = currentAuthUser
-            ? `${monthlyReportLabel(monthKey)} paylama hesabatı mövcud imza şəkilləri ilə Excel kimi endirildi.`
-            : "Hesabat endirildi. İmza şəkilləri üçün tətbiqə daxil olun.";
-        showActionToast(currentAuthUser ? "Paylama Excel hesabatı endirildi." : "Hesabat Excel kimi endirildi.");
+        await downloadMonthlyDistributionWorkbook(records, monthKey);
+        distributionMonthlyReportStatus.textContent = `${monthlyReportLabel(monthKey)} paylama hesabatı Excel kimi endirildi.`;
+        showActionToast("Paylama Excel hesabatı endirildi.");
     } catch (error) {
         distributionMonthlyReportStatus.textContent = error.message || "Excel hesabatını yaratmaq olmadı.";
         showActionToast(error.message || "Excel hesabatını yaratmaq olmadı.");
@@ -7433,74 +7332,13 @@ function normalizeSearchText(value) {
         .trim();
 }
 
-async function getDistributionSignatureBase64(row) {
-    const date = parseJournalDate(row[distributionColumnIndexes.date]);
-    if (!date || Number.isNaN(date.getTime())) return "";
-    const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-    let signaturesPromise = distributionSignatureCache.get(month);
-    if (!signaturesPromise) {
-        signaturesPromise = requestIssueGoodsApi("signatures", { month }).then(payload =>
-            new Map((payload.signatures || []).map(item => [Number(item.row), String(item.base64 || "")]))
-        ).catch(error => {
-            distributionSignatureCache.delete(month);
-            throw error;
-        });
-        distributionSignatureCache.set(month, signaturesPromise);
-    }
-    const signatures = await signaturesPromise;
-    return signatures.get(Number(row._sheetRow)) || "";
-}
-
-async function toggleDistributionEntryPreview(row, entry, preview) {
+function toggleDistributionEntryPreview(row, entry, preview) {
     const opening = preview.hidden;
     preview.hidden = !opening;
     entry.setAttribute("aria-expanded", String(opening));
     if (!opening) return;
-
-    preview.replaceChildren();
-    const purpose = distributionColumnIndexes.purpose >= 0
-        ? String(row[distributionColumnIndexes.purpose] || "").trim()
-        : "";
-    if (purpose) {
-        const purposeLine = document.createElement("div");
-        purposeLine.className = "distribution-detail distribution-purpose-detail";
-        const label = document.createElement("strong");
-        label.className = "distribution-detail-label";
-        label.textContent = "İstifadə məqsədi:";
-        const value = document.createElement("span");
-        value.textContent = purpose;
-        purposeLine.append(label, value);
-        preview.appendChild(purposeLine);
-    }
-
-    const status = document.createElement("p");
-    status.className = "distribution-signature-status";
-    status.setAttribute("role", "status");
-    preview.appendChild(status);
-    if (!issueGoodsApiUrl) {
-        status.textContent = "İmza üçün Apps Script bağlantısı qurulmayıb.";
-        return;
-    }
-    if (!currentAuthUser) {
-        status.textContent = "İmzanı görmək üçün tətbiq hesabınıza daxil olun.";
-        return;
-    }
-    status.textContent = "İmza yüklənir…";
-    try {
-        const signature = await getDistributionSignatureBase64(row);
-        if (!signature) {
-            status.textContent = "Bu qeyddə saxlanmış imza yoxdur.";
-            return;
-        }
-        const image = document.createElement("img");
-        image.className = "distribution-signature-image";
-        image.src = `data:image/png;base64,${signature}`;
-        image.alt = `${row[distributionColumnIndexes.name] || "Mal"} təhvilinin imzası`;
-        status.remove();
-        preview.appendChild(image);
-    } catch (error) {
-        status.textContent = error.message || "İmzanı yükləmək olmadı.";
-    }
+    const purpose = distributionColumnIndexes.purpose >= 0 ? String(row[distributionColumnIndexes.purpose] || "").trim() : "";
+    preview.textContent = purpose ? `İstifadə məqsədi: ${purpose}` : "İstifadə məqsədi göstərilməyib.";
 }
 
 function renderFilteredDistribution() {
@@ -7522,7 +7360,7 @@ function renderFilteredDistribution() {
         entry.setAttribute("role", "button");
         entry.setAttribute("tabindex", "0");
         entry.setAttribute("aria-expanded", "false");
-        entry.title = "İstifadə məqsədini və varsa əvvəlki imzanı görmək üçün basın";
+        entry.title = "İstifadə məqsədini görmək üçün basın";
         const top = document.createElement("div");
         top.className = "distribution-entry-top";
         const item = document.createElement("div");
@@ -7560,7 +7398,7 @@ function renderFilteredDistribution() {
                 details.appendChild(detail);
             });
         const preview = document.createElement("div");
-        preview.className = "distribution-signature-preview";
+        preview.className = "distribution-purpose-preview";
         preview.hidden = true;
         entry.append(top, details, preview);
         entry.addEventListener("click", event => {

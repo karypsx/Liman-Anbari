@@ -5550,14 +5550,11 @@ body.about-screen .about-purpose p { color:#536782; }
 .distribution-entry[role="button"] { cursor: pointer; }
 .distribution-entry[role="button"]:focus-visible,
 .distribution-entry[role="button"][aria-expanded="true"] { outline: 2px solid #7c9bea; outline-offset: 2px; }
-.distribution-signature-preview { display: grid; gap: 9px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(67,67,67,.25); }
-.distribution-signature-preview[hidden] { display: none !important; }
+.distribution-purpose-preview { display: grid; gap: 9px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(67,67,67,.25); }
+.distribution-purpose-preview[hidden] { display: none !important; }
 .distribution-purpose-detail { display: grid; gap: 4px; }
 .distribution-purpose-detail .distribution-detail-label { font-weight: 800; }
-.distribution-signature-status { margin: 0; color: #657793; font-size: 11px; line-height: 1.5; }
-.distribution-signature-image { display: block; max-width: min(100%, 360px); max-height: 110px; object-fit: contain; border: 1px solid #434343; border-radius: 5px; background: #fff; }
-body:not(.english-practice-screen) .distribution-signature-preview { border-color: #e8ecf3; }
-body:not(.english-practice-screen) .distribution-signature-status { color: #718099; }
+body:not(.english-practice-screen) .distribution-purpose-preview { border-color: #e8ecf3; }
 /* Liman kommunal sayğacları */
 .meters-view {
     width: min(1240px, calc(100% - 36px));
@@ -7328,17 +7325,6 @@ body[data-theme="dark"].home-screen #home-view .recent-empty { border-color: #40
 }
 .barcode-manual-form .issue-goods-field input { background: #fff; }
 .barcode-result-quantity { min-width: 140px; }
-.issue-signature-field canvas {
-    display: block;
-    width: 100%;
-    height: 120px;
-    border: 1px solid #a7b6c9;
-    border-radius: 12px;
-    background: #fff;
-    touch-action: none;
-    cursor: crosshair;
-}
-.issue-signature-field button { justify-self: start; min-height: 34px; padding: 0 12px; }
 @media (max-width: 480px) {
     .barcode-manual-form { flex-direction: column; align-items: stretch; }
 }
