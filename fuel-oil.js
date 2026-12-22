@@ -339,7 +339,7 @@
             item.liters += numberValue(record.quantity);
             byEquipment.set(key, item);
         });
-        const ranked = [...byEquipment.values()].sort((a, b) => b.liters - a.liters || a.machine.localeCompare(b.machine, "az" )).slice(0, 5);
+        const ranked = [...byEquipment.values()].sort((a, b) => b.liters - a.liters || a.machine.localeCompare(b.machine, "az" )).slice(0, 7);
         dashboardUsageChart.replaceChildren();
 
         if (!ranked.length) {
@@ -367,6 +367,7 @@
             const bar = document.createElement("span");
             bar.className = "desktop-fuel-usage-bar";
             bar.style.height = `${Math.max(8, Math.round(item.liters / maximum * 100))}%`;
+            bar.append(value);
             barTrack.append(bar);
             const label = document.createElement("span");
             label.className = "desktop-fuel-usage-machine";
@@ -374,7 +375,7 @@
             const plate = document.createElement("small");
             plate.className = "desktop-fuel-usage-plate";
             plate.textContent = item.plate || "Texnika";
-            column.append(value, barTrack, label, plate);
+            column.append(barTrack, label, plate);
             dashboardUsageChart.append(column);
         });
         const total = ranked.reduce((sum, item) => sum + item.liters, 0);
