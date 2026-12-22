@@ -216,6 +216,11 @@
     const movementsPanel = document.getElementById("fuel-oil-movements-panel");
     const actPanel = document.getElementById("fuel-oil-act-panel");
     const stockList = document.getElementById("fuel-oil-stock-list");
+    const movementDialog = document.getElementById("fuel-oil-movement-dialog");
+    const dialogTitle = document.getElementById("fuel-oil-dialog-title");
+    const dialogBalance = document.getElementById("fuel-oil-dialog-balance");
+    const dialogClose = document.getElementById("fuel-oil-dialog-close");
+    const dialogChoices = Array.from(document.querySelectorAll("[data-fuel-oil-operation]"));
     const movementForm = document.getElementById("fuel-oil-movement-form");
     const operationInput = document.getElementById("fuel-oil-operation");
     const itemInput = document.getElementById("fuel-oil-item");
@@ -439,8 +444,12 @@
         const balances = balanceMap();
         stockList.replaceChildren();
         MATERIALS.forEach(item => {
-            const card = document.createElement("div");
+            const card = document.createElement("button");
+            card.type = "button";
             card.className = "fuel-oil-stock-card";
+            card.dataset.fuelOilItem = item.id;
+            card.setAttribute("aria-haspopup", "dialog");
+            card.setAttribute("aria-label", `${item.name}, qalıq ${formatQuantity(balances[item.id])} litr. Əməliyyat seç`);
             const name = document.createElement("span");
             name.textContent = `${item.type} · ${item.name}`;
             const quantity = document.createElement("strong");
@@ -448,8 +457,47 @@
             const unit = document.createElement("small");
             unit.textContent = "litr";
             card.append(name, quantity, unit);
+            card.addEventListener("click", () => openMovementDialog(item.id));
             stockList.append(card);
         });
+        if (movementDialog.open) updateDialogBalance(balances);
+    }
+
+    function updateDialogBalance(balances = balanceMap()) {
+        dialogBalance.textContent = `Mövcud qalıq · ${formatQuantity(balances[itemInput.value])} litr`;
+    }
+
+    function openMovementDialog(itemId) {
+        const item = MATERIALS.find(entry => entry.id === itemId);
+        if (!item || movementDialog.open) return;
+        movementForm.reset();
+        setCurrentMovementDate();
+        itemInput.value = item.id;
+        operationInput.value = "receipt";
+        updateOperationFields();
+        movementForm.hidden = true;
+        dialogChoices.forEach(choice => choice.setAttribute("aria-pressed", "false"));
+        dialogTitle.textContent = `${item.type} · ${item.name}`;
+        updateDialogBalance();
+        setStatus(movementStatus, "");
+        movementDialog.showModal();
+        dialogChoices[0].focus();
+    }
+
+    function selectMovementOperation(type) {
+        if (movementSaving || !["issue", "receipt"].includes(type)) return;
+        operationInput.value = type;
+        dialogChoices.forEach(choice => choice.setAttribute("aria-pressed", String(choice.dataset.fuelOilOperation === type)));
+        updateOperationFields();
+        movementForm.hidden = false;
+        setStatus(movementStatus, "");
+        quantityInput.focus();
+    }
+
+    function setMovementBusy(busy) {
+        movementSubmit.disabled = busy;
+        dialogClose.disabled = busy;
+        dialogChoices.forEach(choice => { choice.disabled = busy; });
     }
 
     function renderHistory() {
@@ -632,7 +680,7 @@
             return;
         }
         movementSaving = true;
-        movementSubmit.disabled = true;
+        setMovementBusy(true);
         setStatus(movementStatus, "Qeyd saxlanılır…");
         try {
             const record = {
@@ -665,7 +713,7 @@
                 : error.message || "Qeydi saxlamaq olmadı. Yenidən yoxla.", "error");
         } finally {
             movementSaving = false;
-            movementSubmit.disabled = false;
+            setMovementBusy(false);
         }
     }
 
@@ -961,6 +1009,13 @@
     backButton.addEventListener("click", () => showView("home"));
     tabs.forEach(tab => tab.addEventListener("click", () => showPanel(tab.dataset.fuelOilTab)));
     operationInput.addEventListener("change", updateOperationFields);
+    dialogChoices.forEach(choice => choice.addEventListener("click", () => selectMovementOperation(choice.dataset.fuelOilOperation)));
+    dialogClose.addEventListener("click", () => { if (!movementSaving) movementDialog.close(); });
+    movementDialog.addEventListener("cancel", event => { if (movementSaving) event.preventDefault(); });
+    movementDialog.addEventListener("close", () => {
+        const card = stockList.querySelector(`[data-fuel-oil-item="${itemInput.value}"]`);
+        if (card) card.focus();
+    });
     movementForm.addEventListener("submit", event => { void saveMovement(event); });
     actDateInput.addEventListener("change", renderActInputs);
     actTimeInput.addEventListener("change", renderActInputs);

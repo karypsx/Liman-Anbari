@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#111214">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-    <link rel="stylesheet" href="style.css?v=276">
+<link rel="stylesheet" href="style.css?v=277">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1116,13 +1116,21 @@
                 <button type="button" data-fuel-oil-tab="act" aria-selected="false">Akt hazırla</button>
             </div>
             <section id="fuel-oil-movements-panel" class="fuel-oil-content" role="tabpanel">
-                <div class="fuel-oil-section-heading"><div><h3>Material qalıqları</h3><p>Hər mövqe ayrıca hesablanır.</p></div><span class="fuel-oil-unit-badge">LİTR</span></div>
+                <div class="fuel-oil-section-heading"><div><h3>Material qalıqları</h3><p>Əməliyyat üçün məhsul kartına vur.</p></div><span class="fuel-oil-unit-badge">LİTR</span></div>
                 <div id="fuel-oil-stock-list" class="fuel-oil-stock-list" aria-live="polite"><p class="fuel-oil-empty">Qalıqlar yüklənir…</p></div>
-                <form id="fuel-oil-movement-form" class="fuel-oil-movement-form">
-                    <div class="fuel-oil-section-heading"><div><h3>Yeni qeyd</h3><p>Qəbul qalığa əlavə olunur, veriliş qalığı azaldır.</p></div></div>
+                <dialog id="fuel-oil-movement-dialog" class="fuel-oil-movement-dialog" aria-labelledby="fuel-oil-dialog-title" aria-describedby="fuel-oil-dialog-balance">
+                <div class="fuel-oil-dialog-header">
+                    <div><span class="fuel-oil-kicker">YANACAQ VƏ YAĞLAR</span><h3 id="fuel-oil-dialog-title"></h3><p id="fuel-oil-dialog-balance"></p></div>
+                    <button id="fuel-oil-dialog-close" class="fuel-oil-dialog-close" type="button" aria-label="Pəncərəni bağla">×</button>
+                </div>
+                <div class="fuel-oil-dialog-choices" role="group" aria-label="Əməliyyat seçimi">
+                    <button type="button" data-fuel-oil-operation="issue" aria-pressed="false">Texnikaya ver</button>
+                    <button type="button" data-fuel-oil-operation="receipt" aria-pressed="false">Anbara daxil et</button>
+                </div>
+                <form id="fuel-oil-movement-form" class="fuel-oil-movement-form" hidden>
                     <div class="fuel-oil-form-grid">
-                        <label class="fuel-oil-field"><span>Əməliyyat</span><select id="fuel-oil-operation" required><option value="receipt">Anbara daxil oldu</option><option value="issue">Texnikaya verildi</option></select></label>
-                        <label class="fuel-oil-field"><span>Yanacaq / yağ növü</span><select id="fuel-oil-item" required></select></label>
+                        <label class="fuel-oil-field" hidden><span>Əməliyyat</span><select id="fuel-oil-operation" required><option value="receipt">Anbara daxil oldu</option><option value="issue">Texnikaya verildi</option></select></label>
+                        <label class="fuel-oil-field" hidden><span>Yanacaq / yağ növü</span><select id="fuel-oil-item" required></select></label>
                         <label class="fuel-oil-field"><span>Tarix</span><input id="fuel-oil-date" type="date" required></label>
                         <label class="fuel-oil-field"><span>Saat</span><input id="fuel-oil-time" type="time" required></label>
                         <label class="fuel-oil-field"><span>Miqdar (litr)</span><input id="fuel-oil-quantity" type="number" min="0.001" step="0.001" inputmode="decimal" required></label>
@@ -1134,6 +1142,7 @@
                     <p id="fuel-oil-movement-status" class="fuel-oil-status" role="status" aria-live="polite"></p>
                     <div class="fuel-oil-form-actions"><button id="fuel-oil-movement-submit" class="primary-button" type="submit">Qəbulu yadda saxla <span aria-hidden="true">→</span></button></div>
                 </form>
+                </dialog>
                 <div class="fuel-oil-section-heading fuel-oil-history-heading"><div><h3>Son əməliyyatlar</h3><p>Daxil olan və texnikaya verilən qeydlər.</p></div></div>
                 <div class="fuel-oil-table-wrap"><table class="fuel-oil-history-table"><thead><tr><th>Tarix</th><th>Material</th><th>Əməliyyat</th><th>Texnika</th><th>Miqdar</th></tr></thead><tbody id="fuel-oil-history"><tr><td colspan="5">Qeydlər yüklənir…</td></tr></tbody></table></div>
             </section>
@@ -1355,7 +1364,7 @@
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js?v=163"></script>
-<script src="fuel-oil.js?v=4" onerror="window.enableFuelOilFallback?.()"></script>
+<script src="fuel-oil.js?v=5" onerror="window.enableFuelOilFallback?.()"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>

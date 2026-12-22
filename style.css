@@ -6448,10 +6448,24 @@ body.fuel-oil-screen #fuel-oil-view { display: grid; align-content: start; gap: 
 .fuel-oil-section-heading p { margin: 4px 0 0; color: #8491a7; font-size: 10px; line-height: 1.4; }
 .fuel-oil-unit-badge { flex: none; padding: 7px 10px; border: 1px solid #dbe5f7; border-radius: 999px; color: #4167c2; background: #eff4ff; font-size: 9px; font-weight: 850; letter-spacing: 1px; }
 .fuel-oil-stock-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.fuel-oil-stock-card { display: grid; gap: 8px; min-width: 0; padding: 12px; border: 1px solid #e1e8f2; border-radius: 14px; background: #fff; }
+.fuel-oil-stock-card { display: grid; gap: 8px; min-width: 0; padding: 12px; border: 1px solid #e1e8f2; border-radius: 14px; background: #fff; text-align: left; cursor: pointer; }
+.fuel-oil-stock-card:hover { border-color: #8ca5ef; box-shadow: 0 3px 12px rgba(73,105,210,.12); }
+.fuel-oil-stock-card:focus-visible,.fuel-oil-dialog-choices button:focus-visible,.fuel-oil-dialog-close:focus-visible { outline: 3px solid #7894ef; outline-offset: 2px; }
 .fuel-oil-stock-card span { min-height: 30px; color: #72809a; font-size: 10px; line-height: 1.4; }
 .fuel-oil-stock-card strong { color: #2e4e93; font-size: 19px; font-variant-numeric: tabular-nums; }
 .fuel-oil-stock-card small { color: #9aa5b6; font-size: 9px; }
+.fuel-oil-movement-dialog { width: min(540px, calc(100vw - 28px)); max-width: none; max-height: 90vh; max-height: 90dvh; margin: auto; padding: 20px; overflow: auto; border: 1px solid #dce4ef; border-radius: 20px; color: #253956; background: #f9fafe; box-shadow: 0 22px 70px rgba(23,42,78,.25); }
+.fuel-oil-movement-dialog::backdrop { background: rgba(20,31,51,.48); }
+.fuel-oil-dialog-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.fuel-oil-dialog-header h3 { margin: 5px 0 0; color: #253956; font-size: 19px; }
+.fuel-oil-dialog-header p { margin: 5px 0 0; color: #64748b; font-size: 12px; }
+.fuel-oil-dialog-close { flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid #dce4ef; border-radius: 10px; color: #526581; background: #fff; font-size: 23px; line-height: 1; cursor: pointer; }
+.fuel-oil-dialog-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 0; }
+.fuel-oil-dialog-choices button { min-height: 42px; padding: 8px; border: 1px solid #dce4ef; border-radius: 11px; color: #405779; background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+.fuel-oil-dialog-choices button[aria-pressed="true"] { border-color: #5276e1; color: #294b9e; background: #eaf0ff; }
+.fuel-oil-movement-dialog .fuel-oil-movement-form { margin-top: 14px; }
+.fuel-oil-movement-dialog .fuel-oil-form-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.fuel-oil-movement-form[hidden] { display: none; }
 .fuel-oil-movement-form { display: grid; gap: 13px; padding: 16px; border: 1px solid #e0e7f1; border-radius: 17px; background: #fff; }
 .fuel-oil-form-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 11px; }
 .fuel-oil-field { display: grid; align-content: start; gap: 6px; min-width: 0; color: #596b87; font-size: 10px; font-weight: 700; }
@@ -6519,6 +6533,13 @@ body[data-theme="dark"] .fuel-oil-movement-form,
 body[data-theme="dark"] .fuel-oil-table-wrap,
 body[data-theme="dark"] .fuel-oil-act-table-wrap { border-color: #373b41; background: #22252a; }
 body[data-theme="dark"] .fuel-oil-stock-card strong { color: #c3d1ff; }
+body[data-theme="dark"] .fuel-oil-movement-dialog { border-color: #3b3f45; color: #f0f1f3; background: #1b1d21; }
+body[data-theme="dark"] .fuel-oil-dialog-header h3 { color: #f0f1f3; }
+body[data-theme="dark"] .fuel-oil-dialog-header p { color: #b9bec5; }
+body[data-theme="dark"] .fuel-oil-dialog-close,
+body[data-theme="dark"] .fuel-oil-dialog-choices button,
+body[data-theme="dark"] .fuel-oil-movement-dialog .fuel-oil-field input { border-color: #454950; color: #e4e7eb; background: #26292f; }
+body[data-theme="dark"] .fuel-oil-dialog-choices button[aria-pressed="true"] { border-color: #718de9; color: #d4dfff; background: #33426b; }
 body[data-theme="dark"] .fuel-oil-tabs { border-color: #393d43; background: #25282d; }
 body[data-theme="dark"] .fuel-oil-tabs button[aria-selected="true"] { color: #f0f1f3; background: #34373d; }
 body[data-theme="dark"] .fuel-oil-history-table th,
