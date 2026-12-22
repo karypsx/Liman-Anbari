@@ -801,7 +801,7 @@
             setStatus(movementStatus, type === "receipt" ? "Yanacaq və ya yağ qalığa əlavə olundu." : "Texnikaya veriliş qeydə alındı.", "success");
         } catch (error) {
             if (editingId) {
-                setStatus(movementStatus, "Dəyişiklikləri saxlamaq olmadı. Yenidən cəhd et.", "error");
+                setStatus(movementStatus, error.message || "Dəyişiklikləri saxlamaq olmadı. Yenidən cəhd et.", "error");
                 return;
             }
             const permissionDenied = error.code === "permission-denied" || /permission|insufficient permissions/i.test(String(error.message || ""));

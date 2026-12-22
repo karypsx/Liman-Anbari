@@ -1423,18 +1423,12 @@ homeCalculator?.addEventListener("keydown", event => {
 });
 const homeDashboardKpiGrid = document.querySelector("#home-view .dashboard-kpi-grid");
 const homeDashboardKpiCard = homeDashboardKpiGrid?.querySelector(".dashboard-kpi-card");
-const homeDashboardFuelUsageCard = document.getElementById("home-fuel-usage");
 function syncHomeCalculatorWidth() {
     if (!homeCalculator || !homeDashboardKpiCard || !desktopSidebarQuery.matches) return;
     const width = homeDashboardKpiCard.getBoundingClientRect().width;
     if (width > 0) {
         const cardWidth = `${Math.round(width)}px`;
         homeCalculator.style.width = cardWidth;
-        if (homeDashboardFuelUsageCard) {
-            homeDashboardFuelUsageCard.style.width = cardWidth;
-            const cardHeight = homeCalculator.getBoundingClientRect().height;
-            if (cardHeight > 0) homeDashboardFuelUsageCard.style.height = `${Math.round(cardHeight)}px`;
-        }
     }
 }
 if (homeDashboardKpiGrid && homeDashboardKpiCard) {

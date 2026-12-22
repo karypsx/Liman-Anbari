@@ -7733,8 +7733,9 @@ body[data-theme="light"]:not(.account-screen) .login-placeholder.is-signed-in #l
         max-width: 100%;
     }
     body.home-screen #home-view .desktop-calculator {
-        flex: 0 0 min(290px, 48%);
-        width: auto;
+        flex: 0 0 auto;
+        width: 290px;
+        max-width: 48%;
     }
     body.home-screen #home-view .desktop-fuel-usage-card {
         flex: 1 1 0;
@@ -7744,6 +7745,20 @@ body[data-theme="light"]:not(.account-screen) .login-placeholder.is-signed-in #l
     body.home-screen #home-view:has(#dashboard-stock-value-card:not([hidden])) {
         --home-dashboard-columns: 4;
     }
+}
+
+@media (max-width: 760px) {
+    .fuel-oil-history-table th:last-child,
+    .fuel-oil-history-table td:last-child {
+        position: sticky;
+        right: 0;
+        z-index: 1;
+        background: #fff;
+        box-shadow: -4px 0 8px rgba(35, 55, 85, .08);
+    }
+    .fuel-oil-history-table th:last-child { background: #f4f6fb; }
+    body[data-theme="dark"] .fuel-oil-history-table td:last-child { background: #22252a; }
+    body[data-theme="dark"] .fuel-oil-history-table th:last-child { background: #292c31; }
 }
 
 
