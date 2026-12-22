@@ -221,6 +221,7 @@
     const dialogBalance = document.getElementById("fuel-oil-dialog-balance");
     const dialogClose = document.getElementById("fuel-oil-dialog-close");
     const dialogChoices = Array.from(document.querySelectorAll("[data-fuel-oil-operation]"));
+    const dialogChoiceGroup = dialogChoices[0].parentElement;
     const movementForm = document.getElementById("fuel-oil-movement-form");
     const operationInput = document.getElementById("fuel-oil-operation");
     const itemInput = document.getElementById("fuel-oil-item");
@@ -234,6 +235,8 @@
     const movementStatus = document.getElementById("fuel-oil-movement-status");
     const movementSubmit = document.getElementById("fuel-oil-movement-submit");
     const historyBody = document.getElementById("fuel-oil-history");
+    const historyStatus = document.getElementById("fuel-oil-history-status");
+    const historyMore = document.getElementById("fuel-oil-history-more");
     const actDateInput = document.getElementById("fuel-oil-act-date");
     const actTimeInput = document.getElementById("fuel-oil-act-time");
     const nextActNumber = document.getElementById("fuel-oil-next-act-number");
@@ -254,6 +257,8 @@
 
     let transactions = [];
     let movementSaving = false;
+    let editingMovementId = null;
+    let historyLimit = 24;
     let actGenerating = false;
     let sequenceState = null;
     let numberEdited = false;
@@ -427,9 +432,10 @@
         });
     }
 
-    function balanceMap(cutoff = localDateValue(new Date()) + "T23:59") {
+    function balanceMap(cutoff = localDateValue(new Date()) + "T23:59", excludedId = null) {
         const balances = Object.fromEntries(MATERIALS.map(item => [item.id, item.opening]));
         transactions.forEach(record => {
+            if (excludedId && record.id === excludedId) return;
             const item = MATERIALS.find(entry => entry.id === record.itemId);
             if (!item || !record.dateTime || record.dateTime < OPENING_AT || record.dateTime > cutoff) return;
             const quantity = numberValue(record.quantity);
@@ -470,6 +476,8 @@
     function openMovementDialog(itemId) {
         const item = MATERIALS.find(entry => entry.id === itemId);
         if (!item || movementDialog.open) return;
+        editingMovementId = null;
+        dialogChoiceGroup.hidden = false;
         movementForm.reset();
         setCurrentMovementDate();
         itemInput.value = item.id;
@@ -484,8 +492,35 @@
         dialogChoices[0].focus();
     }
 
+    function openMovementEdit(record) {
+        const item = MATERIALS.find(entry => entry.id === record.itemId);
+        if (!item || !record.id || record.type !== "issue" || movementDialog.open) return;
+        editingMovementId = record.id;
+        dialogChoiceGroup.hidden = true;
+        movementForm.reset();
+        setCurrentMovementDate();
+        itemInput.value = item.id;
+        operationInput.value = "issue";
+        const [date, time] = String(record.dateTime || "").split("T");
+        dateInput.value = date || "";
+        timeInput.value = time?.slice(0, 5) || "";
+        quantityInput.value = String(numberValue(record.quantity));
+        machineInput.value = record.machine || "";
+        plateInput.value = record.plate || "";
+        meterInput.value = record.meterReading == null ? "" : String(record.meterReading);
+        noteInput.value = record.note || "";
+        updateOperationFields();
+        movementForm.hidden = false;
+        dialogTitle.textContent = `Verilişi redaktə · ${item.name}`;
+        updateDialogBalance();
+        setStatus(movementStatus, "");
+        setStatus(historyStatus, "");
+        movementDialog.showModal();
+        dateInput.focus();
+    }
+
     function selectMovementOperation(type) {
-        if (movementSaving || !["issue", "receipt"].includes(type)) return;
+        if (movementSaving || editingMovementId || !["issue", "receipt"].includes(type)) return;
         operationInput.value = type;
         dialogChoices.forEach(choice => choice.setAttribute("aria-pressed", String(choice.dataset.fuelOilOperation === type)));
         updateOperationFields();
@@ -502,11 +537,13 @@
 
     function renderHistory() {
         historyBody.replaceChildren();
-        const recent = [...transactions].sort((a, b) => String(b.dateTime || "").localeCompare(String(a.dateTime || ""))).slice(0, 24);
+        const sorted = [...transactions].sort((a, b) => String(b.dateTime || "").localeCompare(String(a.dateTime || "")));
+        const recent = sorted.slice(0, historyLimit);
+        historyMore.hidden = sorted.length <= historyLimit;
         if (!recent.length) {
             const row = document.createElement("tr");
             const cell = document.createElement("td");
-            cell.colSpan = 5;
+            cell.colSpan = 6;
             cell.textContent = "Hələlik əməliyyat qeydi yoxdur.";
             row.append(cell);
             historyBody.append(row);
@@ -527,13 +564,28 @@
                 cell.textContent = value;
                 row.append(cell);
             });
+            const actionCell = document.createElement("td");
+            if (record.type === "issue" && record.id && item) {
+                const editButton = document.createElement("button");
+                editButton.type = "button";
+                editButton.className = "fuel-oil-history-edit";
+                editButton.dataset.fuelOilEdit = record.id;
+                editButton.textContent = "Redaktə";
+                editButton.setAttribute("aria-label", `${item.name}, ${formatDateTime(record.dateTime)} verilişini redaktə et`);
+                editButton.addEventListener("click", () => openMovementEdit(record));
+                actionCell.append(editButton);
+            } else {
+                actionCell.textContent = "—";
+            }
+            row.append(actionCell);
             historyBody.append(row);
         });
     }
 
     async function refreshData() {
         stockList.innerHTML = "<p class=\"fuel-oil-empty\">Qalıqlar yüklənir…</p>";
-        historyBody.innerHTML = "<tr><td colspan=\"5\">Qeydlər yüklənir…</td></tr>";
+        historyBody.innerHTML = "<tr><td colspan=\"6\">Qeydlər yüklənir…</td></tr>";
+        historyMore.hidden = true;
         try {
             const [movementSnapshot, sequenceSnapshot] = await Promise.all([
                 transactionRef().get(),
@@ -545,20 +597,22 @@
             renderHistory();
             renderActInputs();
             renderDashboardFuelUsage();
+            return true;
         } catch (error) {
             const permissionDenied = error.code === "permission-denied" || /permission|insufficient permissions/i.test(String(error.message || ""));
             stockList.innerHTML = "<p class=\"fuel-oil-empty\">Məlumat yüklənmədi.</p>";
-            historyBody.innerHTML = "<tr><td colspan=\"5\">Məlumatı yükləmək olmadı.</td></tr>";
+            historyBody.innerHTML = "<tr><td colspan=\"6\">Məlumatı yükləmək olmadı.</td></tr>";
             setStatus(movementStatus, permissionDenied
                 ? "Firestore icazəsi yoxdur. Firebase Console-da firestore.rules qaydalarını yayımla və hesabın təsdiqləndiyini yoxla."
                 : error.message || "Məlumat yüklənmədi.", "error");
+            return false;
         }
     }
 
     function updateOperationFields() {
         const isIssue = operationInput.value === "issue";
         document.querySelectorAll(".fuel-oil-issue-field").forEach(field => { field.hidden = !isIssue; });
-        movementSubmit.innerHTML = isIssue ? "Verilişi yadda saxla <span aria-hidden=\"true\">→</span>" : "Qəbulu yadda saxla <span aria-hidden=\"true\">→</span>";
+        movementSubmit.innerHTML = editingMovementId ? "Dəyişiklikləri saxla <span aria-hidden=\"true\">→</span>" : isIssue ? "Verilişi yadda saxla <span aria-hidden=\"true\">→</span>" : "Qəbulu yadda saxla <span aria-hidden=\"true\">→</span>";
     }
 
     function setCurrentMovementDate() {
@@ -633,6 +687,8 @@
             return;
         }
         setCurrentMovementDate();
+        historyLimit = 24;
+        setStatus(historyStatus, "");
         movementForm.reset();
         setCurrentMovementDate();
         operationInput.value = "receipt";
@@ -643,6 +699,23 @@
         await refreshData();
     }
 
+    function availableForEditedIssue(itemId, dateTime, excludedId, now) {
+        let balance = balanceMap(dateTime, excludedId)[itemId];
+        let minimum = balance;
+        const changes = new Map();
+        transactions.forEach(record => {
+            if (record.id === excludedId || record.itemId !== itemId || !record.dateTime || record.dateTime <= dateTime || record.dateTime > now) return;
+            const quantity = numberValue(record.quantity);
+            const delta = record.type === "issue" ? -quantity : ["receipt", "adjustment"].includes(record.type) ? quantity : 0;
+            changes.set(record.dateTime, (changes.get(record.dateTime) || 0) + delta);
+        });
+        [...changes.entries()].sort(([a], [b]) => a.localeCompare(b)).forEach(([, delta]) => {
+            balance += delta;
+            minimum = Math.min(minimum, balance);
+        });
+        return minimum;
+    }
+
     async function saveMovement(event) {
         event.preventDefault();
         if (movementSaving) return;
@@ -651,6 +724,7 @@
             return;
         }
         const type = operationInput.value;
+        const editingId = editingMovementId;
         const item = MATERIALS.find(entry => entry.id === itemInput.value);
         const date = dateInput.value;
         const time = timeInput.value;
@@ -674,27 +748,46 @@
             machineInput.focus();
             return;
         }
-        const balances = balanceMap(now);
-        if (type === "issue" && quantity - balances[item.id] > 0.0001) {
-            setStatus(movementStatus, `Qalıq kifayət etmir. Mövcud qalıq: ${formatQuantity(balances[item.id])} litr.`, "error");
+        const available = editingId ? availableForEditedIssue(item.id, dateTime, editingId, now) : balanceMap(now)[item.id];
+        if (type === "issue" && quantity - available > 0.0001) {
+            setStatus(movementStatus, editingId
+                ? `Seçilmiş tarixdən sonrakı qalıq kifayət etmir. Verilə bilən miqdar: ${formatQuantity(Math.max(0, available))} litr.`
+                : `Qalıq kifayət etmir. Mövcud qalıq: ${formatQuantity(available)} litr.`, "error");
             return;
         }
         movementSaving = true;
         setMovementBusy(true);
         setStatus(movementStatus, "Qeyd saxlanılır…");
         try {
+            const details = {
+                quantity,
+                dateTime,
+                machine: type === "issue" ? machine : "",
+                plate: type === "issue" ? plate : "",
+                meterReading: type === "issue" ? meterReading : null,
+                note: noteInput.value.trim()
+            };
+            if (editingId) {
+                await transactionRef().doc(editingId).update(details);
+                const refreshed = await refreshData();
+                if (refreshed) {
+                    const index = [...transactions].sort((a, b) => String(b.dateTime || "").localeCompare(String(a.dateTime || ""))).findIndex(record => record.id === editingId);
+                    if (index >= historyLimit) {
+                        historyLimit = index + 1;
+                        renderHistory();
+                    }
+                }
+                movementDialog.close();
+                setStatus(historyStatus, refreshed ? "Veriliş yeniləndi. Qalıq yenidən hesablandı." : "Dəyişiklik saxlanıldı. Siyahını yeniləmək olmadı.", refreshed ? "success" : "error");
+                return;
+            }
             const record = {
                 type,
                 itemId: item.id,
                 itemName: item.name,
                 itemType: item.type,
                 unit: "litr",
-                quantity,
-                dateTime,
-                machine: type === "issue" ? machine : "",
-                plate: type === "issue" ? plate : "",
-                meterReading: type === "issue" ? meterReading : null,
-                note: noteInput.value.trim(),
+                ...details,
                 createdBy: currentAuthUser.uid,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp()
             };
@@ -707,6 +800,10 @@
             updateOperationFields();
             setStatus(movementStatus, type === "receipt" ? "Yanacaq və ya yağ qalığa əlavə olundu." : "Texnikaya veriliş qeydə alındı.", "success");
         } catch (error) {
+            if (editingId) {
+                setStatus(movementStatus, "Dəyişiklikləri saxlamaq olmadı. Yenidən cəhd et.", "error");
+                return;
+            }
             const permissionDenied = error.code === "permission-denied" || /permission|insufficient permissions/i.test(String(error.message || ""));
             setStatus(movementStatus, permissionDenied
                 ? "Firestore icazəsi yoxdur. Firebase Console-da firestore.rules qaydalarını yayımla və hesabın təsdiqləndiyini yoxla."
@@ -1013,9 +1110,14 @@
     dialogClose.addEventListener("click", () => { if (!movementSaving) movementDialog.close(); });
     movementDialog.addEventListener("cancel", event => { if (movementSaving) event.preventDefault(); });
     movementDialog.addEventListener("close", () => {
+        const editButton = editingMovementId && Array.from(historyBody.querySelectorAll(".fuel-oil-history-edit")).find(button => button.dataset.fuelOilEdit === editingMovementId);
         const card = stockList.querySelector(`[data-fuel-oil-item="${itemInput.value}"]`);
-        if (card) card.focus();
+        if (editButton) editButton.focus();
+        else if (card) card.focus();
+        editingMovementId = null;
+        dialogChoiceGroup.hidden = false;
     });
+    historyMore.addEventListener("click", () => { historyLimit += 24; renderHistory(); });
     movementForm.addEventListener("submit", event => { void saveMovement(event); });
     actDateInput.addEventListener("change", renderActInputs);
     actTimeInput.addEventListener("change", renderActInputs);

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#111214">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=277">
+<link rel="stylesheet" href="style.css?v=279">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1143,8 +1143,10 @@
                     <div class="fuel-oil-form-actions"><button id="fuel-oil-movement-submit" class="primary-button" type="submit">Qəbulu yadda saxla <span aria-hidden="true">→</span></button></div>
                 </form>
                 </dialog>
-                <div class="fuel-oil-section-heading fuel-oil-history-heading"><div><h3>Son əməliyyatlar</h3><p>Daxil olan və texnikaya verilən qeydlər.</p></div></div>
-                <div class="fuel-oil-table-wrap"><table class="fuel-oil-history-table"><thead><tr><th>Tarix</th><th>Material</th><th>Əməliyyat</th><th>Texnika</th><th>Miqdar</th></tr></thead><tbody id="fuel-oil-history"><tr><td colspan="5">Qeydlər yüklənir…</td></tr></tbody></table></div>
+                <div class="fuel-oil-section-heading fuel-oil-history-heading"><div><h3>Son əməliyyatlar</h3><p>Verilişin tarixini və məlumatlarını redaktə edə bilərsən.</p></div></div>
+                <div class="fuel-oil-table-wrap"><table class="fuel-oil-history-table"><thead><tr><th>Tarix</th><th>Material</th><th>Əməliyyat</th><th>Texnika</th><th>Miqdar</th><th>Redaktə</th></tr></thead><tbody id="fuel-oil-history"><tr><td colspan="6">Qeydlər yüklənir…</td></tr></tbody></table></div>
+                <p id="fuel-oil-history-status" class="fuel-oil-status" role="status" aria-live="polite"></p>
+                <button id="fuel-oil-history-more" class="fuel-oil-history-more" type="button" hidden>Daha köhnə qeydləri göstər</button>
             </section>
             <section id="fuel-oil-act-panel" class="fuel-oil-content" role="tabpanel" hidden>
                 <div class="fuel-oil-section-heading"><div><h3>Gündəlik akt</h3><p>Sistem qalığı əvvəlcədən doldurulur. Faktiki sayım fərqlidirsə, miqdarı dəyiş.</p></div><span class="fuel-oil-unit-badge">WORD</span></div>
@@ -1364,7 +1366,7 @@
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js?v=163"></script>
-<script src="fuel-oil.js?v=5" onerror="window.enableFuelOilFallback?.()"></script>
+<script src="fuel-oil.js?v=6" onerror="window.enableFuelOilFallback?.()"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>

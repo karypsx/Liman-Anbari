@@ -6461,6 +6461,7 @@ body.fuel-oil-screen #fuel-oil-view { display: grid; align-content: start; gap: 
 .fuel-oil-dialog-header p { margin: 5px 0 0; color: #64748b; font-size: 12px; }
 .fuel-oil-dialog-close { flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid #dce4ef; border-radius: 10px; color: #526581; background: #fff; font-size: 23px; line-height: 1; cursor: pointer; }
 .fuel-oil-dialog-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 0; }
+.fuel-oil-dialog-choices[hidden] { display: none; }
 .fuel-oil-dialog-choices button { min-height: 42px; padding: 8px; border: 1px solid #dce4ef; border-radius: 11px; color: #405779; background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
 .fuel-oil-dialog-choices button[aria-pressed="true"] { border-color: #5276e1; color: #294b9e; background: #eaf0ff; }
 .fuel-oil-movement-dialog .fuel-oil-movement-form { margin-top: 14px; }
@@ -6484,7 +6485,10 @@ body.fuel-oil-screen #fuel-oil-view { display: grid; align-content: start; gap: 
 .fuel-oil-history-table { min-width: 600px; }
 .fuel-oil-history-table th,.fuel-oil-act-table th { padding: 10px 12px; color: #71809a; background: #f4f6fb; font-size: 9px; font-weight: 800; letter-spacing: .3px; }
 .fuel-oil-history-table td,.fuel-oil-act-table td { padding: 10px 12px; border-top: 1px solid #edf0f5; color: #445875; font-size: 10px; vertical-align: middle; }
-.fuel-oil-history-table td:last-child { color: #294b9e; font-weight: 750; font-variant-numeric: tabular-nums; }
+.fuel-oil-history-table td:nth-child(5) { color: #294b9e; font-weight: 750; font-variant-numeric: tabular-nums; }
+.fuel-oil-history-edit,.fuel-oil-history-more { min-height: 34px; padding: 6px 11px; border: 1px solid #d4dff3; border-radius: 9px; color: #294b9e; background: #f0f5ff; font-size: 11px; font-weight: 700; cursor: pointer; }
+.fuel-oil-history-more { justify-self: start; }
+.fuel-oil-history-more[hidden] { display: none; }
 .fuel-oil-history-table tbody tr:hover,.fuel-oil-act-table tbody tr:hover { background: #fafbfe; }
 .fuel-oil-empty { grid-column: 1/-1; margin: 0; padding: 14px; color: #8b98ac; font-size: 11px; text-align: center; }
 .fuel-oil-act-meta { display: grid; grid-template-columns: minmax(150px,1fr) minmax(140px,1fr) minmax(140px,.8fr); align-items: end; gap: 11px; }
@@ -6539,6 +6543,8 @@ body[data-theme="dark"] .fuel-oil-dialog-header p { color: #b9bec5; }
 body[data-theme="dark"] .fuel-oil-dialog-close,
 body[data-theme="dark"] .fuel-oil-dialog-choices button,
 body[data-theme="dark"] .fuel-oil-movement-dialog .fuel-oil-field input { border-color: #454950; color: #e4e7eb; background: #26292f; }
+body[data-theme="dark"] .fuel-oil-history-edit,
+body[data-theme="dark"] .fuel-oil-history-more { border-color: #454950; color: #d4dfff; background: #33426b; }
 body[data-theme="dark"] .fuel-oil-dialog-choices button[aria-pressed="true"] { border-color: #718de9; color: #d4dfff; background: #33426b; }
 body[data-theme="dark"] .fuel-oil-tabs { border-color: #393d43; background: #25282d; }
 body[data-theme="dark"] .fuel-oil-tabs button[aria-selected="true"] { color: #f0f1f3; background: #34373d; }
@@ -7708,6 +7714,36 @@ body[data-theme="light"]:not(.account-screen) .login-placeholder.is-signed-in #l
     background-image: none !important;
     -webkit-text-fill-color: #253956 !important;
     text-shadow: none !important;
+}
+
+/* Align the fuel chart with the right edge of the monthly expense card. */
+@media (min-width: 1200px) {
+    body.home-screen #home-view {
+        --home-dashboard-columns: 3;
+        --home-dashboard-gap: clamp(11px, 1.35vw, 18px);
+    }
+    body.home-screen #home-view .dashboard-kpi-grid {
+        grid-template-columns: repeat(var(--home-dashboard-columns), minmax(0, 1fr));
+        gap: var(--home-dashboard-gap);
+    }
+    body.home-screen #home-view .desktop-calculator-row {
+        display: flex;
+        gap: 14px;
+        width: calc((100% + var(--home-dashboard-gap)) * 3 / var(--home-dashboard-columns) - var(--home-dashboard-gap));
+        max-width: 100%;
+    }
+    body.home-screen #home-view .desktop-calculator {
+        flex: 0 0 min(290px, 48%);
+        width: auto;
+    }
+    body.home-screen #home-view .desktop-fuel-usage-card {
+        flex: 1 1 0;
+    }
+}
+@media (min-width: 1280px) {
+    body.home-screen #home-view:has(#dashboard-stock-value-card:not([hidden])) {
+        --home-dashboard-columns: 4;
+    }
 }
 
 
