@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#111214">
     <title>Liman Anbarı</title>
     <link rel="preload" as="image" href="images/liman-logo-splash.png" fetchpriority="high">
-<link rel="stylesheet" href="style.css?v=282">
+    <link rel="stylesheet" href="style.css?v=344">
     <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,82 +23,71 @@
     
 </head>
 <body>
-    <div id="splash-screen" class="splash-screen boot-screen opening-screen" role="status" aria-label="Liman Anbarı işə düşür">
-        <div class="opening-backdrop" aria-hidden="true">
-            <span class="opening-orb opening-orb-a"></span>
-            <span class="opening-orb opening-orb-b"></span>
-            <span class="opening-streak opening-streak-one"></span>
-            <span class="opening-streak opening-streak-two"></span>
-            <span class="opening-streak opening-streak-three"></span>
-            <span class="opening-streak opening-streak-four"></span>
-            <i class="opening-snowflake opening-snowflake-1">❄</i>
-            <i class="opening-snowflake opening-snowflake-2">❄</i>
-            <i class="opening-snowflake opening-snowflake-3">❄</i>
-            <i class="opening-snowflake opening-snowflake-4">❄</i>
-            <i class="opening-snowflake opening-snowflake-5">❄</i>
-            <i class="opening-snowflake opening-snowflake-6">❄</i>
-            <i class="opening-snowflake opening-snowflake-7">❄</i>
-            <i class="opening-snowflake opening-snowflake-8">❄</i>
-            <span class="opening-snowbank"></span>
-
+    <div id="splash-screen" class="launch-screen" role="status" aria-label="Liman Anbarı açılır">
+        <div class="launch-landscape" aria-hidden="true">
+            <svg viewBox="0 0 1440 350" preserveAspectRatio="xMidYMax slice" fill="none">
+                <defs>
+                    <linearGradient id="launch-line-color" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#45c9c0" stop-opacity=".75"/>
+                        <stop offset=".48" stop-color="#45c9c0" stop-opacity=".16"/>
+                        <stop offset="1" stop-color="#80d8ce" stop-opacity=".7"/>
+                    </linearGradient>
+                </defs>
+                <g stroke="url(#launch-line-color)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M0 245H1440 M0 251H1440"/>
+                    <path d="M28 241V123l19-16 24 16v118 M24 123h51 M38 112l15-46 18 57 M48 68h112l-89 42 M53 68l-5-10h15l4 10 M62 75l86-7 M148 69v75 M144 144h8l-4 9z"/>
+                    <path d="M94 241V155h48v86 M99 166h38 M99 177h38 M99 188h38 M99 199h38 M99 210h38 M99 221h38 M99 232h38"/>
+                    <path d="M181 241V143l18-16 20 16v98 M177 144h46 M194 131l12-50 15 63 M204 82h97l-82 46 M210 88l77-6 M289 83v68 M285 151h8l-4 8z"/>
+                    <path d="M0 239h239 M235 239v-19h47v19 M284 239v-13h38v13"/>
+                    <path d="M1112 225l28 17h191l48-17-15 22h-205l-35-12z M1157 224v-25h45v25 M1163 199v-17h29v17 M1177 182v-16 M1177 170h15"/>
+                    <path d="M1211 224v-19h30v19 M1244 224v-19h30v19 M1277 224v-19h30v19 M1226 204v-17h30v17 M1259 204v-17h30v17"/>
+                    <path d="M0 270c90-10 157 10 245 0s158 10 247 0 157 10 246 0 158 10 247 0 158 10 247 0 157 10 208 0"/>
+                    <path d="M0 286c90-10 157 10 245 0s158 10 247 0 157 10 246 0 158 10 247 0 158 10 247 0 157 10 208 0"/>
+                    <path d="M0 304c90-10 157 10 245 0s158 10 247 0 157 10 246 0 158 10 247 0 158 10 247 0 157 10 208 0"/>
+                    <path d="M0 325c90-10 157 10 245 0s158 10 247 0 157 10 246 0 158 10 247 0 158 10 247 0 157 10 208 0"/>
+                </g>
+            </svg>
         </div>
-        <header class="opening-topline" aria-hidden="true">
-            <span class="opening-brand">LİMAN <i></i> ƏMƏLİYYAT PLATFORMASI</span>
-            <span class="opening-live"><i></i> SİSTEM AÇILIR</span>
+        <header class="launch-top">
+            <div class="launch-signature">
+                
+                <span class="launch-monogram" aria-hidden="true">LA</span>
+                <span><strong>LİMAN ANBARI</strong><small>ƏMƏLİYYAT PLATFORMASI</small></span>
+            </div>
+            <div class="launch-status"><i></i> SİSTEM AÇILIR</div>
         </header>
-        <div class="opening-center">
-            <div class="opening-logo-stage" aria-hidden="true">
-                <span class="opening-orbit opening-orbit-outer"></span>
-                <span class="opening-orbit opening-orbit-inner"></span>
-                <span class="opening-orbit-point"></span>
-                <img class="boot-yard-logo opening-logo" src="images/liman-logo-splash.png" alt="Liman Anbarı loqosu">
+        <div class="launch-center">
+            <div class="launch-emblem" aria-hidden="true">
+                <svg class="launch-ring" viewBox="0 0 200 200" fill="none">
+                    <circle cx="100" cy="100" r="96" stroke="#62d9ce" stroke-opacity=".25"/>
+                    <circle cx="100" cy="100" r="96" stroke="#76eee0" stroke-width="2" stroke-linecap="round" stroke-dasharray="42 561"/>
+                    <circle cx="100" cy="100" r="88" stroke="#62d9ce" stroke-opacity=".2" stroke-dasharray="2 6"/>
+                </svg>
+                <div class="launch-logo-disc"><img src="images/liman-logo-splash.png" alt=""></div>
             </div>
-            <section class="opening-copy">
-                <p class="opening-kicker"><i></i> LİMAN · BAKI</p>
-                <h1><span class="opening-title-liman">Liman</span> <span>Anbarı</span></h1>
-                <p class="opening-description">Anbar, sahə və paylama bir mərkəzdə</p>
-            </section>
-            <div class="opening-update-card" role="note" aria-label="Liman Anbarı daim yenilənir, yeni imkanlar hazırlanır">
-                <span class="opening-update-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"></path>
-                        <path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"></path>
-                    </svg>
-                </span>
-                <span class="opening-update-copy">
-                    <strong>Liman Anbarı daim yenilənir</strong>
-                    <span>Yeni imkanlar hazırlanır</span>
-                </span>
-                <span class="opening-update-spark" aria-hidden="true">✦</span>
+            <div class="launch-copy">
+                <p class="launch-eyebrow"><span></span> LİMAN · BAKI</p>
+                <h1>Liman <em>Anbarı</em></h1>
+                <p class="launch-description">Anbar, sahə və paylama bir mərkəzdə</p>
             </div>
-            <div class="opening-progress" aria-label="Tətbiq yüklənir">
-                <div class="opening-progress-label">
-                    <span>Liman Anbarı açılır — iş sahəniz hazırlanır…</span>
-                    <output id="opening-progress-value" aria-live="off">0%</output>
-                </div>
-                <div class="opening-progress-track" role="progressbar" aria-label="Tətbiqin yüklənməsi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <span id="opening-progress-fill"></span>
-                </div>
+            <div class="launch-progress">
+                <div class="launch-progress-label"><span>İş sahəsi hazırlanır</span><output id="opening-progress-value" aria-live="off">0%</output></div>
+                <div class="opening-progress-track" role="progressbar" aria-label="Tətbiqin yüklənməsi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="opening-progress-fill"></span></div>
             </div>
         </div>
-        <footer class="opening-footer" aria-hidden="true">
-            <span>ANBAR İDARƏETMƏSİ</span>
-            <span class="opening-footer-line"></span>
-            <span>BAKI · AZƏRBAYCAN</span>
+        <footer class="launch-bottom" aria-hidden="true">
+            <span>ANBAR İDARƏETMƏSİ</span><i></i><span>BAKI · AZƏRBAYCAN</span>
         </footer>
     </div>
-    <main class="container">
+    <div id="menu-backdrop" class="menu-backdrop" hidden></div>
+        <header class="app-shell-header">
         <div class="top-label">
-    <span class="top-label-brand" aria-hidden="true"><img class="top-label-icon" src="images/liman-anbari-mark.svg" alt=""></span>
+    
     <span class="top-label-copy">
-        <span class="top-label-title"><strong class="top-label-word-liman">Liman</strong><strong class="top-label-word-anbari">Anbarı</strong></span>
+        <span class="top-label-title"><strong class="top-label-word-liman">Liman</strong><strong class="top-label-word-anbari">Anbarı</strong><span class="header-ship-icon" aria-hidden="true"></span></span>
         <span class="top-label-subtitle">ANBAR İDARƏETMƏ SİSTEMİ</span>
     </span>
 </div>
-        <time class="dashboard-date dashboard-date-desktop" aria-label="Bugünün tarixi">
-            <span class="dashboard-date-copy"><span class="dashboard-date-value"></span><span class="dashboard-date-separator" aria-hidden="true">·</span><span class="dashboard-date-weekday"></span></span>
-        </time>
-        <div id="menu-backdrop" class="menu-backdrop" hidden></div>
         <div class="app-menu-wrap">
             <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Açıq rejimə keç" title="Açıq rejimə keç" aria-pressed="true">
                 <span class="theme-toggle-icon" aria-hidden="true">☀</span>
@@ -118,7 +107,7 @@
             
             <nav id="app-menu" class="app-menu" aria-label="Əsas menyu" hidden>
                 <div class="app-menu-heading">
-                    <div><span class="app-menu-kicker">LİMAN ANBARI</span><strong>Bölmələr</strong></div>
+                    <div><strong>Bölmələr</strong><small class="app-menu-description">İş sahələrinə sürətli keçid</small></div>
                     <span class="app-menu-heading-mark" aria-hidden="true">↗</span>
                 </div>
                 <span class="app-menu-divider" aria-hidden="true"></span>
@@ -127,7 +116,19 @@
                     <span class="app-menu-item-copy"><strong>Ana səhifə</strong><small>Ümumi baxış</small></span>
                     
                 </button>
-                <button type="button" data-menu-view="english-practice">
+
+                <button type="button" data-menu-action-target="home-issue-goods">
+                    <span class="app-menu-icon" aria-hidden="true">▤</span>
+                    <span class="app-menu-item-copy"><strong>Stok siyahısı</strong><small>Mal qalığına bax və təhvil ver</small></span>
+                    
+                </button>
+
+                <button type="button" data-menu-action-target="home-barcode-inventory">
+                    <span class="app-menu-icon" aria-hidden="true">▥</span>
+                    <span class="app-menu-item-copy"><strong>Ştrix-kodla idarə et</strong><small>Mal qəbulu və təhvili</small></span>
+                    
+                </button>
+                <button type="button" data-menu-view="english-practice" hidden>
                     <span class="app-menu-icon english-menu-icon" aria-hidden="true"><img src="images/word-shuffle-icon.png" alt="" onerror="this.hidden=true"></span>
                     <span class="app-menu-item-copy"><strong>Word Shuffle</strong><small>İngiliscə cümlə oyunu</small></span>
                     
@@ -155,28 +156,21 @@
                     <span class="app-menu-item-copy"><strong>Xatırlatmalar</strong><small>Vacib vaxtlar</small></span>
                     
                 </button>
-                <button type="button" data-menu-view="about">
-                    <span class="app-menu-icon" aria-hidden="true"><img src="images/menu-about.png" alt="" onerror="this.hidden=true"></span>
-                    <span class="app-menu-item-copy"><strong>Tətbiq haqqında</strong><small>Məlumat və versiya</small></span>
-                    
+                
+
+                <button type="button" data-menu-view="monthly-report">
+                    <span class="app-menu-icon" aria-hidden="true">▤</span>
+                    <span class="app-menu-item-copy"><strong>Aylıq hesabat</strong><small>Alış və xərclər</small></span>
                 </button>
                 <span class="app-menu-divider app-menu-action-divider" aria-hidden="true"></span>
-                <span class="app-menu-section-label">İŞ ALƏTLƏRİ</span>
+
                 <button type="button" data-menu-action-target="start-scan">
                     <span class="app-menu-icon" aria-hidden="true">⌕</span>
                     <span class="app-menu-item-copy"><strong>Rəfi skan et</strong><small>QR kodla malı tap</small></span>
                     
                 </button>
-                <button type="button" data-menu-action-target="home-barcode-inventory">
-                    <span class="app-menu-icon" aria-hidden="true">▥</span>
-                    <span class="app-menu-item-copy"><strong>Ştrix-kodla idarə et</strong><small>Mal qəbulu və təhvili</small></span>
-                    
-                </button>
-                <button type="button" data-menu-action-target="home-issue-goods">
-                    <span class="app-menu-icon" aria-hidden="true">▤</span>
-                    <span class="app-menu-item-copy"><strong>Stok siyahısı</strong><small>Mal qalığına bax və təhvil ver</small></span>
-                    
-                </button>
+                
+
                 <button type="button" data-menu-action-target="home-fuel-oil">
                     <span class="app-menu-icon" aria-hidden="true">◉</span>
                     <span class="app-menu-item-copy"><strong>Yanacaq və yağlar</strong><small>Qalıq qeydləri və günlük akt</small></span>
@@ -192,11 +186,6 @@
                     <span class="app-menu-item-copy"><strong>Anbar planı</strong><small>Rəf və palet yerləri</small></span>
                     
                 </button>
-                <button type="button" data-menu-action-target="port-map-open">
-                    <span class="app-menu-icon" aria-hidden="true">⌖</span>
-                    <span class="app-menu-item-copy"><strong>Liman xəritəsi</strong><small>Ərazi xəritəsinə bax</small></span>
-                    
-                </button>
                 <button type="button" data-menu-action-target="area-count-open">
                     <span class="app-menu-icon" aria-hidden="true">▦</span>
                     <span class="app-menu-item-copy"><strong>Ərazi sayımı</strong><small>Sayım qeydini aç</small></span>
@@ -207,19 +196,33 @@
                     <span class="app-menu-item-copy"><strong>Məray Su</strong><small>Su təhvil qeydləri</small></span>
                     
                 </button>
+
+                <button type="button" data-menu-view="about">
+                    <span class="app-menu-icon" aria-hidden="true"><img src="images/menu-about.png" alt="" onerror="this.hidden=true"></span>
+                    <span class="app-menu-item-copy"><strong>Tətbiq haqqında</strong><small>Məlumat və versiya</small></span>
+                    
+                </button>
             </nav>
         </div>
-        <section id="home-view" class="view">
+        </header>
+    <main class="container">
+                <section id="home-view" class="view">
             <section class="home-dashboard" aria-label="Günün paneli">
                 
                 <div class="dashboard-insight-grid">
                     <section class="dashboard-daily-summary" aria-label="Anbar paneli">
                         <div class="dashboard-title-row">
-    <h2 class="dashboard-title">Anbar paneli</h2>
-    <time id="dashboard-date" class="dashboard-date dashboard-date-mobile" aria-label="Bugünün tarixi">
-        <span class="dashboard-date-copy"><span id="dashboard-date-value" class="dashboard-date-value"></span><span class="dashboard-date-separator" aria-hidden="true">·</span><span id="dashboard-date-weekday" class="dashboard-date-weekday"></span></span>
-    </time>
-</div>
+                            <h2 class="dashboard-title">Panel</h2>
+                            <div class="dashboard-title-actions">
+                                <button id="port-map-open" class="dashboard-date-map-button" type="button" aria-label="Liman xəritəsini aç" aria-haspopup="dialog" aria-controls="port-map-dialog">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"></path><path d="M9 3v15m6-12v15"></path></svg>
+                                    <span>Xəritə</span>
+                                </button>
+                                <time id="dashboard-date" class="dashboard-date" aria-label="Bugünün tarixi">
+                                    <span class="dashboard-date-copy"><span id="dashboard-date-value" class="dashboard-date-value"></span><span class="dashboard-date-separator" aria-hidden="true">·</span><span id="dashboard-date-weekday" class="dashboard-date-weekday"></span></span>
+                                </time>
+                            </div>
+                        </div>
                         <div class="dashboard-kpi-grid" aria-label="Günün əsas göstəriciləri">
                         <section class="dashboard-daily-kpi-card dashboard-kpi-card" aria-label="Günün paylama xülasəsi">
                             <span class="dashboard-kpi-icon dashboard-daily-kpi-icon" aria-hidden="true">▦</span>
@@ -237,12 +240,28 @@
                                 <span id="dashboard-expense-label">Bu ay xərclənən vəsait</span>
                                 <strong id="dashboard-monthly-expense">—</strong>
                             </div>
-                        </div>
-                        <button id="monthly-report-open" class="dashboard-monthly-report-button dashboard-report-kpi" type="button">
-                            <span class="dashboard-report-kpi-icon" aria-hidden="true">▤</span>
-                            <span class="dashboard-report-kpi-copy"><small>HESABAT</small><strong>Aylıq hesabat</strong><span>Xərc və alış qeydlərinə bax</span></span>
-                            <span class="dashboard-report-kpi-arrow" aria-hidden="true">↗</span>
-                        </button>
+                        
+                            <div class="dashboard-expense-trend">
+                                <div class="dashboard-metric-caption"><span>Günlük alışlar</span><small id="dashboard-expense-count">Məlumat gözlənilir</small></div>
+                                <div id="dashboard-expense-bars" class="dashboard-expense-bars" aria-hidden="true"></div>
+                            </div>
+                            </div>
+                        <section class="dashboard-top-goods" aria-labelledby="dashboard-top-goods-title">
+                            <header class="dashboard-top-goods-header">
+                                <div>
+                                    <span class="dashboard-top-goods-kicker"><i aria-hidden="true"></i> ŞTRİX-KOD ANBARI · BU AY</span>
+                                    <h3 id="dashboard-top-goods-title">Ən çox hərəkət edən 3 mal</h3>
+                                </div>
+                                <button id="dashboard-top-goods-refresh" class="dashboard-top-goods-icon" type="button" aria-label="Ştrix-kod göstəricisini yenilə" title="Yenilə">↻</button>
+                            </header>
+                            <ol id="dashboard-top-goods-list" class="dashboard-top-goods-list" aria-live="polite">
+                                <li class="dashboard-top-goods-empty">Ştrix-kod məlumatları yüklənir…</li>
+                            </ol>
+                            <p id="dashboard-top-goods-status" class="dashboard-top-goods-status" aria-live="polite">Google Sheets bağlantısı hazırlanır…</p>
+                            <button id="dashboard-top-goods-journal" class="dashboard-top-goods-link" type="button">
+                                Paylama jurnalına bax <span aria-hidden="true">→</span>
+                            </button>
+                        </section>
                         <div id="dashboard-stock-value-card" class="dashboard-stock-value" hidden aria-live="polite">
                             <span class="dashboard-stock-value-icon" aria-hidden="true">▦</span>
                             <div class="dashboard-stock-value-copy">
@@ -251,6 +270,13 @@
                                 <small id="dashboard-stock-value-status">Hesablanır…</small>
                             </div>
                             <button id="dashboard-stock-value-refresh" type="button" aria-label="Anbar dəyərini yenilə">↻</button>
+                                                        <div class="dashboard-stock-breakdown">
+                                <div class="dashboard-metric-caption"><span>Mal qrupları</span></div>
+                                <div class="dashboard-stock-counts">
+                                    <div><strong id="dashboard-valued-count">—</strong><span>Qiyməti məlum</span></div>
+                                    <div><strong id="dashboard-unpriced-count">—</strong><span>Qiymət çatışmır</span></div>
+                                </div>
+                            </div>
                             <details class="stock-value-diagnostics" hidden>
                                 <summary>Problemli malları və sətirləri gör</summary>
                                 <div class="stock-value-diagnostics-content">
@@ -269,10 +295,6 @@
         <h2>İş alətləri</h2>
     </div>
     <div class="home-quick-tools" aria-label="Sürətli keçidlər">
-        <button id="port-map-open" class="dashboard-map-button" type="button" aria-label="Liman xəritəsini aç" aria-haspopup="dialog" aria-controls="port-map-dialog">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"></path><path d="M9 3v15m6-12v15"></path></svg>
-                                <span>Xəritə</span>
-                            </button>
         <button id="area-count-open" class="dashboard-map-button area-count-open" type="button" aria-label="Ərazi sayımını aç">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg>
                                 <span>Ərazi sayımı</span>
@@ -281,10 +303,6 @@
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.3 6 11a6 6 0 1 1-12 0c0-4.7 6-11 6-11Z"></path><path d="M9 15a3 3 0 0 0 3 3"></path></svg>
                                 <span>Məray Su</span>
                             </button>
-        <button id="port-map-open-mobile" class="dashboard-map-button dashboard-map-button-mobile" type="button" aria-label="Liman xəritəsini aç" aria-haspopup="dialog" aria-controls="port-map-dialog">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"></path><path d="M9 3v15m6-12v15"></path></svg>
-                <span>Xəritə</span>
-            </button>
         <button id="area-count-open-mobile" class="dashboard-map-button dashboard-map-button-mobile area-count-open" type="button" aria-label="Ərazi sayımını aç">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg>
                 <span>Sayım</span>
@@ -425,7 +443,26 @@
                     <div id="home-fuel-usage-chart" class="desktop-fuel-usage-chart" role="img" aria-label="Seçilmiş ay üzrə texnikaların dizel sərfiyyatı"></div>
                     <p id="home-fuel-usage-status" class="desktop-fuel-usage-status" aria-live="polite">Yanacaq qeydləri yüklənir…</p>
                 </section>
-            </div>
+                            <div class="desktop-holiday-tree" role="img" aria-label="Low poly yolka, rəngli işıqları yanıb-sönür">
+                    <div class="desktop-holiday-tree-stage">
+                        <img src="images/christmas-tree-low-poly.png" width="288" height="673" alt="">
+                        <span class="holiday-tree-light light-gold" style="--x:50%;--y:19%;--delay:-.2s"></span>
+                        <span class="holiday-tree-light light-blue" style="--x:34%;--y:25%;--delay:-1.1s"></span>
+                        <span class="holiday-tree-light light-red" style="--x:66%;--y:29%;--delay:-.7s"></span>
+                        <span class="holiday-tree-light light-gold" style="--x:27%;--y:36%;--delay:-1.5s"></span>
+                        <span class="holiday-tree-light light-blue" style="--x:69%;--y:39%;--delay:-.4s"></span>
+                        <span class="holiday-tree-light light-red" style="--x:22%;--y:46%;--delay:-1.8s"></span>
+                        <span class="holiday-tree-light light-gold" style="--x:74%;--y:49%;--delay:-.9s"></span>
+                        <span class="holiday-tree-light light-blue" style="--x:18%;--y:57%;--delay:-.5s"></span>
+                        <span class="holiday-tree-light light-red" style="--x:82%;--y:60%;--delay:-1.3s"></span>
+                        <span class="holiday-tree-light light-gold" style="--x:14%;--y:68%;--delay:-1.7s"></span>
+                        <span class="holiday-tree-light light-blue" style="--x:84%;--y:70%;--delay:-.3s"></span>
+                        <span class="holiday-tree-light light-red" style="--x:13%;--y:78%;--delay:-1.0s"></span>
+                        <span class="holiday-tree-light light-gold" style="--x:86%;--y:81%;--delay:-1.9s"></span>
+                        <span class="holiday-tree-light light-blue" style="--x:26%;--y:87%;--delay:-.6s"></span>
+                        <span class="holiday-tree-light light-red" style="--x:74%;--y:89%;--delay:-1.4s"></span>
+                    </div>
+                </div></div>
             <div class="home-lists-grid">
                 <div class="home-lists-intro">
                     <h2>Gündəlik nəzarət</h2>
@@ -553,10 +590,8 @@
 
         <section id="issue-goods-view" class="view issue-goods-view" hidden>
             <div class="issue-goods-page-heading">
-                <button id="issue-goods-back" class="issue-goods-back" type="button" aria-label="Əvvəlki səhifəyə qayıt">← <span>Geri</span></button>
-                <div class="issue-goods-page-kicker"><span class="dashboard-live-dot"></span> ANBAR QALIĞI</div>
-                <h2>Mal ver</h2>
-                <p>Anbarda olan malı seçin, miqdarını və kimə verildiyini qeyd edin.</p>
+                <button id="issue-goods-back" class="issue-goods-back" type="button" aria-label="Əvvəlki səhifəyə qayıt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Geri</span></button>
+                <h2>Stok siyahısı</h2>
             </div>
             <section id="issue-stock-value-card" class="issue-stock-value-card" hidden aria-live="polite">
                 <div class="issue-stock-value-heading"><span aria-hidden="true">▦</span><small id="issue-stock-value-label">ANBARDA QALAN MALIN DƏYƏRİ</small></div>
@@ -571,10 +606,13 @@
                 </details>
             </section>
             <div class="issue-goods-toolbar">
-                <label class="issue-goods-search" for="issue-goods-search-input"><span aria-hidden="true">⌕</span><input id="issue-goods-search-input" type="search" placeholder="Malın adı, kodu və ya rəfi ilə axtar…" autocomplete="off"></label>
-                <button id="issue-goods-refresh" class="secondary-button" type="button" aria-label="Anbar siyahısını yenilə">↻ Yenilə</button>
+                <label class="issue-goods-search" for="issue-goods-search-input"><span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"></circle><path d="m15.5 15.5 4 4"></path></svg></span><input id="issue-goods-search-input" type="search" placeholder="Mal və ya kod" aria-label="Malı adı, kodu və rəfi ilə axtar" autocomplete="off"></label>
+                <button id="issue-goods-refresh" class="secondary-button" type="button" aria-label="Anbar siyahısını yenilə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.7 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.3-3"/></svg><span>Yenilə</span></button>
             </div>
-            <div class="issue-goods-report-actions"><button id="issue-goods-month-report-open" class="secondary-button" type="button"><span aria-hidden="true">▤</span> Mal Girişi · Aylıq hesabat <span aria-hidden="true">↗</span></button><button id="today-balance-report-open" class="secondary-button" type="button"><span aria-hidden="true">◷</span> Bugünkü qalıq <span aria-hidden="true">↗</span></button></div>
+            <div class="issue-goods-report-actions">
+                <button id="issue-goods-month-report-open" class="secondary-button" type="button" title="Mal girişi üzrə aylıq hesabat" aria-label="Mal girişi üzrə aylıq hesabat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6m8-6v6M4 11h16"/></svg>Aylıq hesabat</button>
+                <button id="today-balance-report-open" class="secondary-button" type="button" title="Bugünkü qalıq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Bugünkü qalıq</button>
+            </div>
             <p id="issue-goods-status" class="issue-goods-status" role="status" aria-live="polite">Anbar siyahısı yüklənir…</p>
             <ul id="issue-goods-list" class="issue-goods-list" aria-label="Anbardakı mallar"></ul>
         </section>
@@ -926,7 +964,7 @@
                 <div class="about-hero-meta"><span class="about-version">VERSİYA <strong>2.7.0</strong></span><span class="about-meta-caption">Bakı · Azərbaycan</span></div>
                 </div>
                 <section class="about-feature-section" aria-labelledby="about-features-title">
-                    <div class="about-section-heading"><div><span class="about-label">İŞ AXINLARI</span><h3 id="about-features-title">Tətbiqin imkanları</h3></div><span class="about-feature-count">13 <small>İMKAN</small></span></div>
+                    <div class="about-section-heading"><div><span class="about-label">İŞ AXINLARI</span><h3 id="about-features-title">Tətbiqin imkanları</h3></div><span class="about-feature-count">12 <small>İMKAN</small></span></div>
                     <div class="about-feature-grid">
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">▥</span><div><h4>Ştrix-kodla mal qəbulu</h4><p>Məhsul kodunu telefonla oxudun, yeni malı qeyd edin, tanınan mala giriş əlavə edin və anbar hərəkətini izləyin.</p></div></article>
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">⌗</span><div><h4>QR ilə rəf axtarışı</h4><p>Rəf kodunu skan edin, mal adlarını, kodları, yerləşdiyi yeri və mövcud qalığı tapın.</p></div></article>
@@ -939,7 +977,7 @@
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">♧</span><div><h4>Məray Su qeydləri</h4><p>Su təhvil qeydlərini tarix, miqdar və qəbul edən şəxslə qeyd edin.</p></div></article>
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">⏰</span><div><h4>Xatırlatmalar və bildirişlər</h4><p>Vacib işləri vaxtı ilə yadda saxlayın və cihaz bildirişləri alın.</p></div></article>
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">◉</span><div><h4>Hesab və giriş icazələri</h4><p>Şəxsi hesabla daxil olun, profil avatarı seçin; admin qeydiyyat sorğularını idarə etsin.</p></div></article>
-                        <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">W</span><div><h4>Word Shuffle</h4><p>İngilis sözlərini düzərək qısa cümlə oyunları ilə məşq edin.</p></div></article>
+                        <article class="about-feature-card" hidden><span class="about-feature-icon" aria-hidden="true">W</span><div><h4>Word Shuffle</h4><p>İngilis sözlərini düzərək qısa cümlə oyunları ilə məşq edin.</p></div></article>
                         <article class="about-feature-card"><span class="about-feature-icon" aria-hidden="true">◷</span><div><h4>Günün icmalı</h4><p>Ana səhifədə tarix, saat və gündəlik paylama göstəricilərinə baxın.</p></div></article>
                     </div>
                 </section>
@@ -1224,7 +1262,7 @@
     </main>
     <dialog id="port-map-dialog" class="port-map-dialog" aria-label="Liman ərazisinin xəritəsi">
         <button id="port-map-close" class="port-map-close" type="button" aria-label="Xəritəni bağla">×</button>
-        <img class="port-map-full" src="images/liman-xerite-qara.png?v=2" alt="Liman ərazisinin xəritəsi">
+        <img class="port-map-full" src="liman-xerite-qara.png?v=3" alt="Liman ərazisinin xəritəsi">
     </dialog>
     <dialog id="area-record-dialog" class="area-record-dialog" aria-labelledby="area-dialog-title">
         <div class="area-record-dialog-panel">
@@ -1365,11 +1403,34 @@
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=164"></script>
+    <script src="script.js?v=177"></script>
 <script src="fuel-oil.js?v=8" onerror="window.enableFuelOilFallback?.()"></script>
     <script src="english-words.js?v=2"></script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

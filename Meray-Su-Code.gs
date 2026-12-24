@@ -62,11 +62,24 @@ function doGet(e) {
       const cached = CacheService.getScriptCache().get("liman-barcode:" + requestId);
       return output_(cached ? JSON.parse(cached) : { ok: true, processed: false }, callback);
     }
+    if (parameters.mode === "barcode-view-stock") {
+      const movements = readBarcodeViewMovements_(SpreadsheetApp.openById(SPREADSHEET_ID));
+      return output_({ ok: true, source: "barcode-movements", records: calculateBarcodeViewStock_(movements) }, callback);
+    }
+    if (parameters.mode === "barcode-view-journal") {
+      const movements = readBarcodeViewMovements_(SpreadsheetApp.openById(SPREADSHEET_ID));
+      return output_({ ok: true, source: "barcode-movements", records: movements.filter(function (item) { return item.kind === "issue"; }) }, callback);
+    }
     if (parameters.mode === "barcode-inventory") {
       return output_({ ok: true, records: getBarcodeInventory_(SpreadsheetApp.openById(SPREADSHEET_ID)) }, callback);
     }
     if (parameters.mode === "barcode-purchases") {
       return output_({ ok: true, barcodePurchases: readBarcodePurchases_(SpreadsheetApp.openById(SPREADSHEET_ID)) }, callback);
+    }
+    if (parameters.mode === "barcode-issues") {
+      const month = String(parameters.month || "").trim();
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error("Hesabat ayı düzgün deyil.");
+      return output_({ ok: true, barcodeIssues: readBarcodeIssues_(SpreadsheetApp.openById(SPREADSHEET_ID), month) }, callback);
     }
     if (parameters.mode === "barcode-lookup") {
       const barcode = validateBarcodeValue_(parameters.barcode);
@@ -602,6 +615,58 @@ function getBarcodeInventory_(spreadsheet) {
   return inventory;
 }
 
+// View data comes exclusively from the movement sheet.
+function readBarcodeViewMovements_(spreadsheet) {
+  const sheet = spreadsheet.getSheetByName(BARCODE_MOVEMENTS_SHEET_NAME);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  const headers = sheet.getRange(1, 1, 1, BARCODE_MOVEMENT_HEADERS.length).getDisplayValues()[0];
+  if (BARCODE_MOVEMENT_HEADERS.some(function (header, i) {
+    return normalizeIssueText_(headers[i]) !== normalizeIssueText_(header);
+  })) throw new Error("Ştrix-kod hərəkətləri vərəqinin başlıqları uyğun deyil.");
+  const unitColumn = BARCODE_MOVEMENT_HEADERS.length + 1;
+  const hasUnit = sheet.getLastColumn() >= unitColumn &&
+    normalizeIssueText_(sheet.getRange(1, unitColumn).getDisplayValue()) === normalizeIssueText_("Ölçü vahidi");
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, hasUnit ? unitColumn : unitColumn - 1).getValues();
+  const timeZone = spreadsheet.getSpreadsheetTimeZone();
+  return rows.map(function (row, index) {
+    const date = row[0] instanceof Date ? Utilities.formatDate(row[0], timeZone, "yyyy-MM-dd") : String(row[0] || "").trim();
+    return { row: index + 2, date: date, barcode: String(row[1] || "").trim(), name: String(row[2] || "").trim(),
+      kind: String(row[3] || "").trim(), quantity: parseIssueNumber_(row[5]),
+      department: String(row[8] || "").trim(), recipient: String(row[9] || "").trim(),
+      purpose: String(row[10] || "").trim(), unit: hasUnit ? String(row[unitColumn - 1] || "").trim() : "" };
+  }).filter(function (item) {
+    return item.barcode && item.name && Number.isFinite(item.quantity) && item.quantity > 0 &&
+      ["opening", "purchase", "issue"].indexOf(item.kind) >= 0;
+  });
+}
+
+function calculateBarcodeViewStock_(movements) {
+  const products = new Map();
+  movements.forEach(function (item) {
+    const product = products.get(item.barcode) || { barcode: item.barcode, name: item.name, unit: "", quantity: 0 };
+    product.name = item.name || product.name;
+    if (item.unit) product.unit = item.unit;
+    product.quantity = Math.max(0, product.quantity + (item.kind === "issue" ? -item.quantity : item.quantity));
+    products.set(item.barcode, product);
+  });
+  return Array.from(products.values());
+}
+
+// Older rows may have no unit. Store it on future movements without replacing other columns.
+function ensureBarcodeMovementUnitColumn_(sheet) {
+  const column = BARCODE_MOVEMENT_HEADERS.length + 1;
+  if (sheet.getMaxColumns() < column) sheet.insertColumnsAfter(sheet.getMaxColumns(), column - sheet.getMaxColumns());
+  const header = String(sheet.getRange(1, column).getDisplayValue() || "").trim();
+  if (normalizeIssueText_(header) === normalizeIssueText_("Ölçü vahidi")) return column;
+  const count = Math.max(sheet.getLastRow() - 1, 0);
+  if (header || (count && (sheet.getRange(2, column, count, 1).getDisplayValues().some(function (row) { return row[0] !== ""; }) ||
+      sheet.getRange(2, column, count, 1).getFormulas().some(function (row) { return Boolean(row[0]); })))) {
+    throw new Error("Ştrix-kod hərəkətlərində növbəti sütun doludur. Ölçü vahidi yazılmadı.");
+  }
+  sheet.getRange(1, column).setValue("Ölçü vahidi").setFontWeight("bold");
+  return column;
+}
+
 function readBarcodePurchases_(spreadsheet) {
   const sheet = getBarcodeMovementSheet_(spreadsheet);
   const unitByBarcode = new Map(readBarcodeProducts_(spreadsheet).map(function (product) { return [product.barcode, product.unit || "ədəd"]; }));
@@ -620,6 +685,35 @@ function readBarcodePurchases_(spreadsheet) {
         amount: parseIssueNumber_(row[7]), unit: unitByBarcode.get(String(row[1] || "").trim()) || "ədəd",
         supplier: String(row[4] || "").trim(), source: "Ştrix-kodlu anbar" };
     }).filter(function (record) { return record.date && record.name && Number.isFinite(record.amount); });
+}
+
+function readBarcodeIssues_(spreadsheet, monthKey) {
+  const sheet = getBarcodeMovementSheet_(spreadsheet);
+  const unitByBarcode = new Map(readBarcodeProducts_(spreadsheet).map(function (product) { return [product.barcode, product.unit || "ədəd"]; }));
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const rows = sheet.getRange(2, 1, lastRow - 1, BARCODE_MOVEMENT_HEADERS.length).getValues();
+  const timeZone = spreadsheet.getSpreadsheetTimeZone();
+  return rows.filter(function (row) { return String(row[3] || "").trim() === "issue"; })
+    .map(function (row) {
+      const dateValue = row[0];
+      const date = dateValue instanceof Date
+        ? Utilities.formatDate(dateValue, timeZone, "yyyy-MM-dd")
+        : String(dateValue || "").trim().slice(0, 10);
+      return {
+        date: date,
+        code: String(row[1] || "").trim(),
+        name: String(row[2] || "").trim(),
+        quantity: parseIssueNumber_(row[5]),
+        unit: unitByBarcode.get(String(row[1] || "").trim()) || "ədəd",
+        department: String(row[8] || "").trim(),
+        recipient: String(row[9] || "").trim(),
+        purpose: String(row[10] || "").trim()
+      };
+    })
+    .filter(function (record) {
+      return record.date && record.date.slice(0, 7) === monthKey && record.name && Number.isFinite(record.quantity);
+    });
 }
 
 function findBarcodeProductRow_(spreadsheet, barcode) {
@@ -673,6 +767,7 @@ function validateBarcodeReceiptRecord_(record, expectedPrefix) {
 
 function appendBarcodeMovement_(spreadsheet, record) {
   const sheet = getBarcodeMovementSheet_(spreadsheet);
+  const unitColumn = ensureBarcodeMovementUnitColumn_(sheet);
   const rowNumber = Math.max(sheet.getLastRow() + 1, 2);
   const values = [dateValue_(record.date), safeText_(record.barcode, 80), safeText_(record.name, 200),
     safeText_(record.movementType, 20), safeText_(record.supplier || "", 160), record.quantity,
@@ -680,6 +775,7 @@ function appendBarcodeMovement_(spreadsheet, record) {
     safeText_(record.recipient || "", 120), safeText_(record.purpose || "", 240), safeText_(record.id, 120)];
   sheet.getRange(rowNumber, 2).setNumberFormat("@");
   sheet.getRange(rowNumber, 1, 1, values.length).setValues([values]);
+  sheet.getRange(rowNumber, unitColumn).setValue(safeText_(record.unit || "", 40));
   sheet.getRange(rowNumber, 1).setNumberFormat("dd.mm.yyyy");
   sheet.getRange(rowNumber, 2).setNumberFormat("@");
   sheet.getRange(rowNumber, 6).setNumberFormat("0.#########");

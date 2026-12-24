@@ -13,6 +13,9 @@ let issueReturnView = "home";
 let issueGoodsSaving = false;
 let issueGoodsApiReady = false;
 let distributionRecords = [];
+let barcodeTopGoodsRecords = [];
+let barcodeTopGoodsLoading = false;
+let barcodeTopGoodsRefreshQueued = false;
 
 let meterRecords = [];
 let meterMonthRecords = [];
@@ -1277,12 +1280,15 @@ const dashboardDateValues = document.querySelectorAll(".dashboard-date-value");
 const dashboardOldestList = document.getElementById("dashboard-oldest-list");
 const portMapDialog = document.getElementById("port-map-dialog");
 const portMapOpenButton = document.getElementById("port-map-open");
-const portMapOpenMobileButton = document.getElementById("port-map-open-mobile");
 const portMapCloseButton = document.getElementById("port-map-close");
 const dashboardRecordCount = document.getElementById("dashboard-record-count");
 const dashboardQuantityTotal = document.getElementById("dashboard-quantity-total");
 const dashboardExpenseLabel = document.getElementById("dashboard-expense-label");
 const dashboardMonthlyExpense = document.getElementById("dashboard-monthly-expense");
+const dashboardTopGoodsList = document.getElementById("dashboard-top-goods-list");
+const dashboardTopGoodsJournalButton = document.getElementById("dashboard-top-goods-journal");
+const dashboardTopGoodsRefreshButton = document.getElementById("dashboard-top-goods-refresh");
+const dashboardTopGoodsStatus = document.getElementById("dashboard-top-goods-status");
 const dashboardStockValueCard = document.getElementById("dashboard-stock-value-card");
 const dashboardStockValueLabel = document.getElementById("dashboard-stock-value-label");
 const dashboardStockValue = document.getElementById("dashboard-stock-value");
@@ -1767,6 +1773,10 @@ appMenu.addEventListener("click", function (event) {
         showActionToast("Bu bölmə yalnız administrator üçündür.");
         return;
     }
+    if (targetView === "monthly-report") {
+        openMonthlyReportPage("home");
+        return;
+    }
     showView(targetView);
     closeMenu();
     if (targetView === "distribution") loadDistributionJournal();
@@ -2011,6 +2021,9 @@ function initializeFirebaseAccount() {
             renderReminders();
 
             if (!user) {
+                barcodeTopGoodsRecords = [];
+                if (dashboardTopGoodsStatus) dashboardTopGoodsStatus.textContent = "Göstərici üçün tətbiq hesabına daxil olun.";
+                renderTopMovingGoods("Hesaba daxil olduqdan sonra ştrix-kod məlumatı görünəcək.");
                 messageAuthPending = false;
                 areaMeasurementRecords = [];
                 areaMeasurementsLoading = false;
@@ -2095,6 +2108,8 @@ function initializeFirebaseAccount() {
 
             if (stateVersion !== authStateVersion) return;
             currentAuthUser = user;
+            void loadDistributionJournal();
+            void loadTopMovingBarcodeGoods();
             messageAuthPending = false;
             refreshMessageNotificationButton();
             void syncMessageDirectoryProfile(user, approvedProfile || {});
@@ -3589,6 +3604,7 @@ function formatStockValueCurrency(value) {
 
 function renderStockValueSummary(summary, errorMessage = "") {
     const isAdmin = currentAuthUser?.uid === LIMAN_ADMIN_UID;
+    renderDashboardStockBreakdown(isAdmin ? summary : null);
     if (dashboardStockValueCard) dashboardStockValueCard.hidden = !isAdmin;
     if (issueStockValueCard) issueStockValueCard.hidden = !isAdmin;
     if (!isAdmin) {
@@ -3627,7 +3643,10 @@ function renderStockValueSummary(summary, errorMessage = "") {
     if (dashboardStockValueLabel) dashboardStockValueLabel.textContent = labelText;
     if (dashboardStockValue) dashboardStockValue.textContent = valueText;
     if (dashboardStockValueStatus) dashboardStockValueStatus.textContent = statusText;
-    if (issueStockValueLabel) issueStockValueLabel.textContent = labelText;
+    if (issueStockValueLabel) {
+        issueStockValueLabel.textContent = complete ? "Stok dəyəri" : summary ? "Qismən dəyər" : "Stok dəyəri";
+        issueStockValueLabel.title = labelText;
+    }
     if (issueStockValue) issueStockValue.textContent = valueText;
     if (issueStockValueStatus) issueStockValueStatus.textContent = statusText;
     renderStockValueDiagnostics(summary);
@@ -3757,6 +3776,91 @@ async function requestIssueGoodsApi(mode, extra = {}) {
     });
 }
 
+// Code 128 bar widths, indexed by symbol value.
+const stockBarcodePatterns = [
+    "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212",
+    "112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131",
+    "311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321",
+    "112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121",
+    "313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
+    "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114",
+    "122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212",
+    "124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113",
+    "114311","411113","411311","113141","114131","311141","411131","211412","211214","211232","2331112"
+];
+
+function createStockBarcode(value) {
+    const code = String(value ?? "");
+    const wrap = document.createElement("span");
+    wrap.className = "issue-stock-barcode";
+    if (!code) return wrap;
+    if (/^[\x20-\x7e]+$/.test(code) && code.length <= 80) {
+        const numeric = /^\d+$/.test(code) && code.length % 2 === 0;
+        const symbols = [numeric ? 105 : 104];
+        if (numeric) {
+            for (let i = 0; i < code.length; i += 2) symbols.push(Number(code.slice(i, i + 2)));
+        } else {
+            for (const character of code) symbols.push(character.charCodeAt(0) - 32);
+        }
+        const checksum = symbols.reduce((sum, symbol, index) => sum + symbol * (index || 1), 0) % 103;
+        symbols.push(checksum, 106);
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("shape-rendering", "crispEdges");
+        let x = 10;
+        symbols.forEach(symbol => {
+            const pattern = stockBarcodePatterns[symbol];
+            for (let i = 0; i < pattern.length; i++) {
+                const width = Number(pattern[i]);
+                if (i % 2 === 0) {
+                    const bar = document.createElementNS(ns, "rect");
+                    bar.setAttribute("x", String(x));
+                    bar.setAttribute("y", "0");
+                    bar.setAttribute("width", String(width));
+                    bar.setAttribute("height", "42");
+                    bar.setAttribute("fill", "#000");
+                    svg.appendChild(bar);
+                }
+                x += width;
+            }
+        });
+        svg.setAttribute("viewBox", `0 0 ${x + 10} 42`);
+        svg.setAttribute("preserveAspectRatio", "none");
+        wrap.appendChild(svg);
+    }
+    return wrap.children.length ? wrap : null;
+}
+
+function showStockBarcodePreview(code, name) {
+    let dialog = document.getElementById("stock-barcode-preview");
+    if (!dialog) {
+        dialog = document.createElement("dialog");
+        dialog.id = "stock-barcode-preview";
+        dialog.className = "stock-barcode-preview";
+        const heading = document.createElement("h2");
+        heading.id = "stock-barcode-preview-title";
+        dialog.setAttribute("aria-labelledby", heading.id);
+        const image = document.createElement("div");
+        image.className = "stock-barcode-preview-image";
+        const caption = document.createElement("p");
+        caption.className = "stock-barcode-preview-code";
+        const close = document.createElement("button");
+        close.type = "button";
+        close.textContent = "Bağla";
+        close.addEventListener("click", () => dialog.close());
+        dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+        dialog.append(heading, image, caption, close);
+        document.body.appendChild(dialog);
+    }
+    dialog.querySelector("h2").textContent = name || "Barkod";
+    dialog.querySelector(".stock-barcode-preview-code").textContent = code;
+    const image = dialog.querySelector(".stock-barcode-preview-image");
+    const barcode = createStockBarcode(code);
+    image.replaceChildren(...(barcode ? [barcode] : []));
+    if (!dialog.open) dialog.showModal();
+}
+
 function renderIssueGoodsList() {
     if (!issueGoodsList) return;
     const query = normalizeSearchText(issueGoodsSearchInput.value);
@@ -3779,9 +3883,11 @@ function renderIssueGoodsList() {
 
     matches.forEach(({ item, index }) => {
         const available = parseIssueQuantity(item["Say"]);
+        const card = document.createElement("div");
+        card.className = "issue-stock-card";
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "issue-stock-card";
+        button.className = "issue-stock-open";
         button.disabled = available <= 0;
         button.setAttribute("aria-label", `${item["Malın Adı"]}, qalıq ${formatIssueQuantity(available)}`);
 
@@ -3793,6 +3899,17 @@ function renderIssueGoodsList() {
         meta.textContent = [item["Kod"] ? `Kod: ${item["Kod"]}` : "", item["Rəf"] ? `Rəf: ${item["Rəf"]}` : ""]
             .filter(Boolean).join(" · ") || "Anbar qalığı";
         copy.append(name, meta);
+        const barcode = item["Kod"] ? createStockBarcode(item["Kod"]) : null;
+        if (barcode) {
+            const previewButton = document.createElement("button");
+            previewButton.type = "button";
+            previewButton.className = "issue-stock-barcode-button";
+            previewButton.setAttribute("aria-label", `Barkodu böyüt: ${item["Kod"]}`);
+            previewButton.title = "Barkodu böyüt";
+            previewButton.append(barcode);
+            previewButton.addEventListener("click", () => showStockBarcodePreview(item["Kod"], item["Malın Adı"]));
+            copy.append(previewButton);
+        }
 
         const balance = document.createElement("span");
         balance.className = "issue-stock-balance";
@@ -3806,11 +3923,11 @@ function renderIssueGoodsList() {
         arrow.className = "issue-stock-arrow";
         arrow.setAttribute("aria-hidden", "true");
         arrow.textContent = available > 0 ? "↗" : "—";
-        button.append(copy, balance, arrow);
-        button.addEventListener("click", () => openIssueGoodsDialog(item, index));
+        card.append(button, copy, balance, arrow);
+        button.addEventListener("click", () => openIssueGoodsDialog(item, index, { barcode: item["Kod"] }));
 
         const row = document.createElement("li");
-        row.appendChild(button);
+        row.appendChild(card);
         issueGoodsList.appendChild(row);
     });
 }
@@ -3855,26 +3972,22 @@ function openIssueGoodsDialog(item, _index, barcodeProduct = null) {
 async function loadIssueGoodsInventory() {
     if (!issueGoodsView || issueGoodsView.hidden) return;
     issueGoodsRefreshButton.disabled = true;
-    issueGoodsStatus.textContent = "Anbar siyahısı yenilənir…";
+    issueGoodsStatus.textContent = "Ştrix-kod üzrə stok yenilənir…";
     try {
-        if (!issueGoodsApiUrl) {
-            issueGoodsApiReady = false;
-            issueStockRecords = anbarData.slice();
-            issueGoodsStatus.textContent = "Mallar anbar cədvəlindən göstərilir. Mal qalığını dəyişmək üçün server bağlantısı quraşdırılmalıdır.";
-        } else {
-            const payload = await requestIssueGoodsApi("inventory");
-            issueStockRecords = normalizeIssueStockRows(payload);
-            issueGoodsApiReady = true;
-            anbarData = issueStockRecords.slice();
-            issueGoodsStatus.textContent = `Anbar yeniləndi · ${issueStockRecords.length} mal`;
-        }
-        renderIssueGoodsList();
+        const payload = await requestIssueGoodsApi("barcode-view-stock");
+        if (payload.source !== "barcode-movements" || !Array.isArray(payload.records)) throw new Error("Apps Script-in yeni versiyasını yayımlayın.");
+        issueStockRecords = payload.records.filter(item => item && item.barcode && item.name).map(item => ({
+            "Malın Adı": item.name, "Kod": item.barcode, "Say": String(item.quantity ?? 0),
+            "Ölçü vahidi": item.unit || "", "Rəf": ""
+        }));
+        barcodeApiReady = true;
+        issueGoodsStatus.textContent = `Ştrix-kod üzrə stok yeniləndi · ${issueStockRecords.length} mal`;
     } catch (error) {
-        issueGoodsApiReady = false;
-        issueGoodsStatus.textContent = error.message || "Anbar siyahısını yükləmək olmadı.";
-        if (!issueStockRecords.length) issueStockRecords = anbarData.slice();
-        renderIssueGoodsList();
+        issueStockRecords = [];
+        barcodeApiReady = false;
+        issueGoodsStatus.textContent = error.message || "Ştrix-kod üzrə stoku yükləmək olmadı.";
     } finally {
+        renderIssueGoodsList();
         issueGoodsRefreshButton.disabled = false;
     }
 }
@@ -4135,6 +4248,7 @@ async function submitIssueGoods(event) {
             barcodeIssueProduct = null;
             showActionToast("Mal təhvil verildi, ştrix-kod qalığı və paylama jurnalı yeniləndi.");
             await onBarcodeScanSuccessRefresh(record.barcode);
+            if (!issueGoodsView.hidden) await loadIssueGoodsInventory();
         } else {
             showActionToast("Mal təhvil verildi, qalıq və paylama jurnalı yeniləndi.");
             await loadIssueGoodsInventory();
@@ -5651,13 +5765,23 @@ barcodeReceiptForm.addEventListener("submit", submitBarcodeReceipt);
 barcodeReceiptCloseButton.addEventListener("click", () => barcodeReceiptDialog.close());
 barcodeReceiptCancelButton.addEventListener("click", () => barcodeReceiptDialog.close());
 function openPortMap() {
-    if (!portMapDialog.open) portMapDialog.showModal();
+    if (!portMapDialog || portMapDialog.open) return;
+    try {
+        if (typeof portMapDialog.showModal === "function") portMapDialog.showModal();
+        else portMapDialog.setAttribute("open", "");
+    } catch (error) {
+        console.warn("Liman xəritəsi modal rejimdə açılmadı; adi pəncərə kimi göstərilir.", error);
+        portMapDialog.setAttribute("open", "");
+    }
 }
-portMapOpenButton.addEventListener("click", openPortMap);
-portMapOpenMobileButton.addEventListener("click", openPortMap);
-portMapCloseButton.addEventListener("click", () => portMapDialog.close());
-portMapDialog.addEventListener("click", event => {
-    if (event.target === portMapDialog) portMapDialog.close();
+function closePortMap() {
+    if (!portMapDialog) return;
+    try { portMapDialog.close(); } catch { portMapDialog.removeAttribute("open"); }
+}
+portMapOpenButton?.addEventListener("click", openPortMap);
+portMapCloseButton?.addEventListener("click", closePortMap);
+portMapDialog?.addEventListener("click", event => {
+    if (event.target === portMapDialog) closePortMap();
 });
 document.getElementById("home-area-measurement").addEventListener("click", function () {
     scanHandled = false;
@@ -5693,27 +5817,21 @@ async function loadDistributionJournal() {
         return;
     }
     distributionLoading = true;
-    const csvUrl = distributionPublicCsvUrl;
     distributionStatus.classList.remove("journal-status-error");
-    distributionStatus.textContent = "Paylama jurnalı yüklənir…";
+    distributionStatus.textContent = "Ştrix-kod üzrə paylama jurnalı yüklənir…";
     distributionResults.hidden = true;
-    if (!csvUrl || !window.Papa) {
-        showDistributionError("Paylama jurnalı bağlantısı qurulmayıb.");
-        distributionLoading = false;
-        return;
-    }
     try {
-        const response = await fetch(csvUrl, { cache: "no-store" });
-        if (!response.ok) throw new Error("Jurnal linkindən məlumat almaq olmadı.");
-        const csvText = await response.text();
-        const parsed = Papa.parse(csvText, { header: false, skipEmptyLines: false });
-        if (parsed.errors?.length && !parsed.data?.length) throw new Error("Jurnal məlumatları oxuna bilmədi.");
-        renderDistributionRows(parsed.data || []);
+        const payload = await requestIssueGoodsApi("barcode-view-journal");
+        if (payload.source !== "barcode-movements" || !Array.isArray(payload.records)) throw new Error("Apps Script-in yeni versiyasını yayımlayın.");
+        const rows = [["Tarix", "Malın kodu", "Malın adı", "Verilən miqdar", "Ölçü vahidi", "Hansı şöbəyə verildi", "Malı götürən işçi", "İstifadə məqsədi"]];
+        payload.records.forEach(item => rows.push([item.date, item.barcode, item.name, item.quantity, item.unit, item.department, item.recipient, item.purpose]));
+        renderDistributionRows(rows);
         distributionResults.hidden = false;
-        distributionStatus.textContent = "Jurnal yeniləndi · " + new Date().toLocaleTimeString("az-AZ", { hour: "2-digit", minute: "2-digit" });
+        distributionStatus.textContent = "Ştrix-kod jurnalı yeniləndi · " + new Date().toLocaleTimeString("az-AZ", { hour: "2-digit", minute: "2-digit" });
     } catch (error) {
-        showDistributionError(error.message || "Jurnalı yükləmək olmadı. İnternet bağlantısını yoxlayın.");
-        console.error("Paylama jurnalı yüklənmədi:", error);
+        distributionRecords = [];
+        renderRecentMessage("Ştrix-kod jurnalı yüklənmədi.");
+        showDistributionError(error.message || "Ştrix-kod jurnalını yükləmək olmadı.");
     } finally {
         distributionLoading = false;
         if (distributionRefreshQueued) {
@@ -6692,6 +6810,175 @@ function renderDailySummary() {
     dashboardQuantityTotal.textContent = Number.isInteger(total) ? String(total) : total.toLocaleString("az-AZ", { maximumFractionDigits: 2 });
 }
 
+function currentBarcodeDashboardMonth() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function renderTopMovingGoods(emptyMessage = "Bu ay ştrix-kodla təhvil qeydi yoxdur.") {
+    if (!dashboardTopGoodsList) return;
+    dashboardTopGoodsList.replaceChildren();
+
+    const items = new Map();
+    barcodeTopGoodsRecords.forEach(record => {
+        const name = String(record.name || "Adsız mal").trim();
+        const code = String(record.code || "").trim();
+        const unit = String(record.unit || "ədəd").trim() || "ədəd";
+        const key = normalizeSearchText(code || name);
+        const rawQuantity = String(record.quantity ?? "0").replace(/\s/g, "").replace(",", ".");
+        const parsedQuantity = Number.parseFloat(rawQuantity);
+        const quantity = Number.isFinite(parsedQuantity) ? parsedQuantity : 0;
+        const item = items.get(key) || { name, code, movements: 0, quantitiesByUnit: new Map(), totalQuantity: 0 };
+        item.movements += 1;
+        item.quantitiesByUnit.set(unit, (item.quantitiesByUnit.get(unit) || 0) + quantity);
+        item.totalQuantity += quantity;
+        items.set(key, item);
+    });
+
+    const rankedItems = Array.from(items.values())
+        .sort((first, second) => second.movements - first.movements || second.totalQuantity - first.totalQuantity)
+        .slice(0, 3);
+
+    if (rankedItems.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "dashboard-top-goods-empty";
+        empty.textContent = emptyMessage;
+        dashboardTopGoodsList.appendChild(empty);
+        return;
+    }
+
+    const highestMovementCount = rankedItems[0].movements;
+    rankedItems.forEach((item, index) => {
+        const entry = document.createElement("li");
+        entry.className = `dashboard-top-goods-item${index === 0 ? " is-first" : ""}`;
+
+        const button = document.createElement("button");
+        button.className = "dashboard-top-goods-row";
+        button.type = "button";
+        button.dataset.productQuery = item.code || item.name;
+        const unitEntries = Array.from(item.quantitiesByUnit.entries());
+        const quantityText = unitEntries.length === 1
+            ? (Number.isInteger(unitEntries[0][1])
+                ? String(unitEntries[0][1])
+                : unitEntries[0][1].toLocaleString("az-AZ", { maximumFractionDigits: 2 }))
+            : "Müxtəlif";
+        const unitText = unitEntries.length === 1 ? unitEntries[0][0] : "vahidlər";
+        button.setAttribute("aria-label", `${item.name}: ${item.movements} ştrix-kod təhvili, ${quantityText} ${unitText}`);
+
+        const rank = document.createElement("span");
+        rank.className = `dashboard-top-goods-rank${index === 0 ? " is-first" : ""}`;
+        rank.textContent = String(index + 1).padStart(2, "0");
+        rank.style.setProperty("--movement-progress", `${Math.max(12, (item.movements / highestMovementCount) * 100)}%`);
+
+        const copy = document.createElement("span");
+        copy.className = "dashboard-top-goods-copy";
+        const name = document.createElement("strong");
+        name.textContent = item.name;
+        const movement = document.createElement("small");
+        movement.textContent = `${item.movements} təhvil əməliyyatı`;
+        copy.append(name, movement);
+
+        const total = document.createElement("span");
+        total.className = "dashboard-top-goods-total";
+        const amount = document.createElement("strong");
+        amount.textContent = quantityText;
+        const unit = document.createElement("small");
+        unit.textContent = unitText;
+        total.append(amount, unit);
+
+        const arrow = document.createElement("span");
+        arrow.className = "dashboard-top-goods-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "→";
+        button.append(rank, copy, total, arrow);
+
+        entry.appendChild(button);
+        dashboardTopGoodsList.appendChild(entry);
+    });
+}
+
+async function loadTopMovingBarcodeGoods() {
+    if (barcodeTopGoodsLoading) {
+        barcodeTopGoodsRefreshQueued = true;
+        return;
+    }
+    if (!currentAuthUser) {
+        barcodeTopGoodsRecords = [];
+        if (dashboardTopGoodsStatus) dashboardTopGoodsStatus.textContent = "Göstərici üçün tətbiq hesabına daxil olun.";
+        renderTopMovingGoods("Hesaba daxil olduqdan sonra ştrix-kod məlumatı görünəcək.");
+        return;
+    }
+    if (!issueGoodsApiUrl) {
+        barcodeTopGoodsRecords = [];
+        if (dashboardTopGoodsStatus) dashboardTopGoodsStatus.textContent = "Google Sheets bağlantısı qurulmayıb.";
+        renderTopMovingGoods("Ştrix-kod anbarı ilə bağlantı yoxdur.");
+        return;
+    }
+
+    barcodeTopGoodsLoading = true;
+    if (dashboardTopGoodsRefreshButton) dashboardTopGoodsRefreshButton.disabled = true;
+    if (dashboardTopGoodsStatus) dashboardTopGoodsStatus.textContent = "Google Sheets-dən ştrix-kod hərəkətləri alınır…";
+    const requestUser = currentAuthUser;
+    try {
+        const month = currentBarcodeDashboardMonth();
+        const payload = await requestIssueGoodsApi("barcode-issues", { month });
+        if (currentAuthUser !== requestUser) return;
+        if (!Array.isArray(payload.barcodeIssues)) throw new Error("BARCODE_ISSUES_API_UNAVAILABLE");
+        barcodeTopGoodsRecords = payload.barcodeIssues.map(record => ({
+            date: String(record.date || ""),
+            code: String(record.code || "").trim(),
+            name: String(record.name || "").trim(),
+            quantity: Number(record.quantity),
+            unit: String(record.unit || "ədəd").trim() || "ədəd"
+        })).filter(record => record.date.startsWith(month) && record.name && Number.isFinite(record.quantity));
+        const monthDate = new Date(`${month}-01T12:00:00`);
+        const monthLabel = monthDate.toLocaleDateString("az-AZ", { month: "long", year: "numeric" });
+        if (dashboardTopGoodsStatus) {
+            dashboardTopGoodsStatus.textContent = `Ceyhun anbarı · ${monthLabel} · Google Sheets`;
+        }
+        renderTopMovingGoods();
+    } catch (error) {
+        if (currentAuthUser !== requestUser) return;
+        barcodeTopGoodsRecords = [];
+        const apiNeedsPublish = error.message === "BARCODE_ISSUES_API_UNAVAILABLE"
+            || /Sorğu növü tanınmadı|barcode-issues/i.test(error.message || "");
+        if (dashboardTopGoodsStatus) {
+            dashboardTopGoodsStatus.textContent = apiNeedsPublish
+                ? "Ştrix-kod hesabatı üçün Apps Script yenilənməlidir."
+                : "Google Sheets məlumatı yüklənmədi.";
+        }
+        renderTopMovingGoods(apiNeedsPublish
+            ? "Apps Script-də yeni versiyanı yayımlayın."
+            : (error.message || "Ştrix-kod məlumatlarını almaq olmadı."));
+        console.warn("Ştrix-kod hərəkət xülasəsi yüklənmədi:", error);
+    } finally {
+        barcodeTopGoodsLoading = false;
+        if (dashboardTopGoodsRefreshButton) dashboardTopGoodsRefreshButton.disabled = false;
+        if (barcodeTopGoodsRefreshQueued) {
+            barcodeTopGoodsRefreshQueued = false;
+            void loadTopMovingBarcodeGoods();
+        }
+    }
+}
+
+dashboardTopGoodsList?.addEventListener("click", event => {
+    const button = event.target.closest("[data-product-query]");
+    if (!button || !dashboardTopGoodsList.contains(button)) return;
+    distributionSearchInput.value = button.dataset.productQuery || "";
+    showView("distribution");
+    renderFilteredDistribution();
+});
+
+dashboardTopGoodsJournalButton?.addEventListener("click", () => {
+    distributionSearchInput.value = "";
+    showView("distribution");
+    renderFilteredDistribution();
+});
+
+dashboardTopGoodsRefreshButton?.addEventListener("click", () => {
+    void loadTopMovingBarcodeGoods();
+});
+
 function normalizeExpenseHeader(value) {
     return String(value ?? "")
         .trim()
@@ -6772,8 +7059,51 @@ function findPurchaseTable(rows) {
     return { records, error: "" };
 }
 
+function renderDashboardExpenseTrend(today) {
+    const chart = document.getElementById("dashboard-expense-bars");
+    const caption = document.getElementById("dashboard-expense-count");
+    if (!chart || !caption) return;
+    chart.replaceChildren();
+    if (!monthlyPurchaseReady) {
+        caption.textContent = "Məlumat gözlənilir";
+        return;
+    }
+    const records = monthlyPurchaseRecords.filter(record =>
+        record.date instanceof Date && record.date.getFullYear() === today.getFullYear()
+        && record.date.getMonth() === today.getMonth() && Number.isFinite(Number(record.amount)));
+    const days = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+    const amounts = Array(days).fill(0);
+    records.forEach(record => { amounts[record.date.getDate() - 1] += Number(record.amount); });
+    const maximum = Math.max(0, ...amounts.map(amount => Math.abs(amount)));
+    const formatter = new Intl.NumberFormat("az-AZ", { maximumFractionDigits: 2 });
+    const bars = amounts.map((amount, index) => {
+        const bar = document.createElement("span");
+        const day = index + 1;
+        const level = maximum ? Math.round(Math.abs(amount) / maximum * 100) : 0;
+        bar.style.setProperty("--bar-level", level + "%");
+        bar.classList.toggle("is-empty", amount === 0);
+        bar.classList.toggle("is-negative", amount < 0);
+        bar.classList.toggle("is-today", day === today.getDate());
+        bar.title = day + "." + String(today.getMonth() + 1).padStart(2, "0")
+            + " · " + formatter.format(amount) + " ₼";
+        return bar;
+    });
+    chart.replaceChildren(...bars);
+    caption.textContent = records.length + " qeyd";
+}
+
+function renderDashboardStockBreakdown(summary) {
+    const valued = document.getElementById("dashboard-valued-count");
+    const unpriced = document.getElementById("dashboard-unpriced-count");
+    if (!valued || !unpriced) return;
+    const count = value => value != null && Number.isFinite(Number(value)) ? String(Number(value)) : "—";
+    valued.textContent = count(summary?.valuedProductCount);
+    unpriced.textContent = count(summary?.unpricedProductCount);
+}
+
 function renderMonthlyExpense() {
     const today = new Date();
+    renderDashboardExpenseTrend(today);
     const monthNames = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr"];
     const monthName = monthNames[today.getMonth()];
     dashboardExpenseLabel.textContent = `${monthName.charAt(0).toLocaleUpperCase("az-AZ")}${monthName.slice(1)} ayı üzrə xərclənən vəsait`;
@@ -7049,7 +7379,7 @@ function openMonthlyReportPage(returnView = "home") {
     }
 }
 
-monthlyReportOpenButton.addEventListener("click", () => openMonthlyReportPage("home"));
+monthlyReportOpenButton?.addEventListener("click", () => openMonthlyReportPage("home"));
 issueGoodsMonthlyReportOpenButton.addEventListener("click", () => openMonthlyReportPage("issue-goods"));
 monthlyReportMonthSelect.addEventListener("change", renderSelectedMonthlyPurchaseRows);
 monthlyReportRefreshButton.addEventListener("click", () => { void loadMonthlyExpenses(); });
@@ -7536,7 +7866,6 @@ loadAreaMeasurements();
 initializeFirebaseAccount();
 initializeReminders();
 setInterval(refreshAreaAgeLabels, 60 * 1000);
-loadDistributionJournal();
 updateDashboardDate();
 renderMonthlyExpense();
 void loadMonthlyExpenses();
@@ -8427,3 +8756,5 @@ document.addEventListener("keydown", event => {
     }
     if (event.key === "Escape" && messagePanel && !messagePanel.hidden) setMessagePanelOpen(false);
 });
+
+
